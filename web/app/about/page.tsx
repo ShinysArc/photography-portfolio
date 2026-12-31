@@ -3,33 +3,27 @@ import Link from 'next/link';
 
 export default function AboutPage() {
   return (
-    <section className="grid gap-8 md:grid-cols-3 items-start">
-      <div className="md:col-span-1">
-        <div className="relative w-full aspect-[4/5] overflow-hidden rounded-2xl border border-neutral-200/60 dark:border-neutral-800/60 bg-gradient-to-br from-neutral-200 to-neutral-300 dark:from-neutral-800 dark:to-neutral-900">
-          <Image
-            src="/me.jpg"
-            alt="Portrait"
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="object-cover"
-            priority
-          />
-        </div>
-      </div>
+    <section className="page grid items-start gap-6 md:grid-cols-[2fr_3fr] md:gap-8">
+      <Image
+        src="/me.jpg"
+        alt="Canon EOS R6 Mark II on a dark reflective surface"
+        width={7141}
+        height={4761}
+        sizes="(max-width: 768px) 100vw, 480px"
+        className="rise h-auto w-full rounded-[1.75rem] shadow-xl shadow-black/25"
+        priority
+      />
 
-      <article className="md:col-span-2 prose dark:prose-invert max-w-none">
-        <h1 className="text-2xl font-bold mb-2">About</h1>
+      <article
+        className="rise panel max-w-prose space-y-5 p-6 leading-relaxed sm:p-8"
+        style={{ '--i': 1 } as React.CSSProperties}
+      >
+        <h1 className="page-title">About</h1>
         <p>
-          I&apos;m Stéphane, and welcome to my photogtaphy portfolio. I&apos;ve always had a camera
+          I&apos;m Stéphane, and welcome to my photography portfolio. I&apos;ve always had a camera
           close by, what started as a small hobby quickly became something I can&apos;t imagine
           leaving behind. During my time as president of my uni&apos;s photography club{' '}
-          <Link
-            href="https://ephemere.photo/"
-            className="relative font-medium text-accent hover:text-accent/90
-                       underline decoration-accent/60 decoration-2 underline-offset-4
-                       transition-colors hover:decoration-accent hover:decoration-4
-                       focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-sm"
-          >
+          <Link href="https://ephemere.photo/" className="text-link">
             Ephemere
           </Link>
           , I spent countless nights shooting parties, and events. Those experiences taught me how
@@ -49,13 +43,7 @@ export default function AboutPage() {
 
         <p>
           If you like my work or just want to talk photography, feel free to reach out through the{' '}
-          <Link
-            href="/contact"
-            className="relative font-medium text-accent hover:text-accent/90
-                       underline decoration-accent/60 decoration-2 underline-offset-4
-                       transition-colors hover:decoration-accent hover:decoration-4
-                       focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-sm"
-          >
+          <Link href="/contact" className="text-link">
             contact page
           </Link>
           .
