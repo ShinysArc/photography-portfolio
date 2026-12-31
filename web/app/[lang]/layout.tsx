@@ -80,7 +80,7 @@ export default function RootLayout({
             </div>
             <Navbar />
             <main className="flex-1">{children}</main>
-            <SiteFooter />
+            <SiteFooter lang={lang} />
           </Providers>
         </LangProvider>
       </body>
