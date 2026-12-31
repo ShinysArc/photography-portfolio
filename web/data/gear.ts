@@ -70,4 +70,17 @@ export const gear: GearGroup[] = [
       },
     ],
   },
+  {
+    group: { en: 'Tripod', fr: 'Trépied' },
+    items: [
+      {
+        name: 'Falcam TreeRoot',
+        about: {
+          en: 'For a long time I thought of a tripod as the thing I’d regret carrying. This one folds down small enough to come on trips with me, so I actually use it. I love setting it up after dark, when a city goes quiet, and taking my time over a single photo. It also means I can finally be in the picture with my friends.',
+          fr: 'Pendant longtemps, un trépied était pour moi le truc que je regrettais d’avoir emporté. Celui-ci se replie assez pour me suivre en voyage, alors je m’en sers vraiment. J’adore l’installer à la nuit tombée, quand une ville se calme, et prendre mon temps pour une seule photo. Et je peux enfin être sur la photo avec mes amis.',
+        },
+        note: { en: 'Travel tripod', fr: 'Mon trépied de voyage' },
+      },
+    ],
+  },
 ];
