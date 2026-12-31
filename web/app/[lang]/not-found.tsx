@@ -1,18 +1,25 @@
+'use client';
+
 import Link from 'next/link';
 
+import { useI18n } from '@/components/I18n';
+import { localePath } from '@/lib/i18n';
+
 export default function NotFound() {
+  const { lang, t } = useI18n();
+
   return (
     <section className="page rise">
-      <h1 className="page-title mb-3">Page not found</h1>
+      <h1 className="page-title mb-3">{t.notFound.title}</h1>
       <p className="mb-8 max-w-prose text-muted">
-        This page doesn’t exist or has moved. If a link on the site brought you here, please{' '}
-        <Link href="/contact" className="text-link">
-          let me know
+        {t.notFound.before}
+        <Link href={localePath(lang, '/contact')} className="text-link">
+          {t.notFound.link}
         </Link>
         .
       </p>
-      <Link href="/" className="button">
-        Back to the gallery
+      <Link href={localePath(lang, '/')} className="button">
+        {t.notFound.back}
       </Link>
     </section>
   );
