@@ -9,6 +9,7 @@ A compact Go service that talks to **Immich**, builds a JSON metadata cache, **d
 | GET  | /healthz              | 204 liveness |
 | GET  | /api/cache            | Album + items JSON (tags, EXIF, filenames, sizes) |
 | POST | /api/refresh          | Rebuild cache **and** prefetch images. Requires `x-admin-token`. |
+| GET  | /api/photos/{id}.jpg  | Photo in full resolution, without its metadata. Copied from Immich the first time. |
 | POST | /api/contact          | Send email via SMTP (go-mail). Payload: `{ name, email, subject, message, hp?, elapsed? }` |
 
 ## Image caching

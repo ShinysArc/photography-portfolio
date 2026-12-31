@@ -219,6 +219,12 @@ func OriginalURL(cfg config.Config, id string) string {
 	return fmt.Sprintf("%s/api/assets/%s/original", cfg.ImmichURL, id)
 }
 
+// FullSizeURL leads to the original file, or for formats browsers can't show, such as RAW, to the
+// full-size JPEG Immich made of it. Without one, Immich answers with the preview.
+func FullSizeURL(cfg config.Config, id string) string {
+	return fmt.Sprintf("%s/api/assets/%s/thumbnail?size=fullsize", cfg.ImmichURL, id)
+}
+
 func ImageURL(cfg config.Config, id, q string) string {
 	switch strings.ToLower(q) {
 	case "thumbnail":

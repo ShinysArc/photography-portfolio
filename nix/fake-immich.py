@@ -29,7 +29,9 @@ class Immich(BaseHTTPRequestHandler):
         elif path == "/api/assets/photo-1":
             self.answer(ASSET)
         elif path == "/api/assets/photo-1/thumbnail":
-            self.answer(PHOTO, "image/jpeg")
+            # The full-size file carries metadata, here a comment, which visitors must not get.
+            full = PHOTO[:2] + b"\xff\xfe\x00\x08secret" + PHOTO[2:]
+            self.answer(full if "size=fullsize" in self.path else PHOTO, "image/jpeg")
         else:
             self.answer(None)
 

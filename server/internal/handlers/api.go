@@ -6,12 +6,14 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/ShinysArc/photography-portfolio/server/internal/cache"
 	"github.com/ShinysArc/photography-portfolio/server/internal/config"
 	"github.com/ShinysArc/photography-portfolio/server/internal/mail"
+	"github.com/ShinysArc/photography-portfolio/server/internal/store"
 )
 
 type contactPayload struct {
@@ -22,6 +24,8 @@ type contactPayload struct {
 	HP      *string `json:"hp"`
 	Elapsed *int64  `json:"elapsed"` // ms spent on the form, by the visitor's own clock
 }
+
+var photoID = regexp.MustCompile(`^[\w-]+$`)
 
 func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 	mux.HandleFunc("GET /healthz", healthz)
@@ -43,6 +47,35 @@ func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 			http.Error(w, "write error", http.StatusInternalServerError)
 			return
 		}
+	})
+
+	// Full-resolution photo
+	mux.HandleFunc("GET /api/photos/{file}", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := strings.CutSuffix(r.PathValue("file"), ".jpg")
+		if !ok || !photoID.MatchString(id) {
+			http.NotFound(w, r)
+			return
+		}
+		// Large files on slow connections take longer than the server's usual limit.
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(15 * time.Minute))
+		path, err := store.Full(r.Context(), cfg, id)
+		if err != nil {
+			w.Header().Set("Cache-Control", "no-store")
+			if errors.Is(err, store.ErrNotInAlbum) {
+				http.NotFound(w, r)
+				return
+			}
+			if r.Context().Err() == nil {
+				log.Printf("full photo %s: %v", id, err)
+			}
+			http.Error(w, "photo unavailable", http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		if r.URL.Query().Has("v") { // the version changes with the picture, so it can be kept for good
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		http.ServeFile(w, r, path)
 	})
 
 	// Refresh

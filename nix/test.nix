@@ -47,6 +47,11 @@ self: {
         machine.succeed(f"curl -sf '{site}/_next/image?url=%2Fimg%2Fphoto-1.jpg%3Fv%3D1&w=640&q=75' -o /dev/null")
         machine.wait_until_succeeds("find /var/cache/photography-portfolio/images -type f | grep .", timeout=30)
 
+    with subtest("photos open in full resolution, without their metadata"):
+        machine.succeed(f"curl -sf {site}/api/photos/photo-1.jpg?v=1 -o /tmp/full.jpg && test -s /tmp/full.jpg")
+        machine.fail("grep -a secret /tmp/full.jpg")
+        machine.fail(f"curl -sf {site}/api/photos/photo-2.jpg")
+
     with subtest("the site reaches the server, and the album can be refreshed"):
         machine.succeed(f"curl -sf {site}/api/cache | grep photo-1")
         machine.succeed("systemctl start photography-portfolio-refresh.service")

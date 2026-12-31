@@ -96,7 +96,7 @@ in
       };
       apiKeyFile = mkOption {
         type = types.path;
-        description = "File containing an Immich API key allowed to album.read, asset.read, asset.view and asset.download. The last one is for photos whose preview is missing in Immich.";
+        description = "File containing an Immich API key allowed to album.read, asset.read, asset.view and asset.download. The last one is for opening photos in full resolution, and for those whose preview is missing in Immich.";
       };
     };
 

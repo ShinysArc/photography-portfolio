@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -27,8 +28,8 @@ import (
 Directory layout:
 
 DATA_DIR/
-  img/
-    preview/   <id>.<ext>
+  preview/   <id>.<ext>  for the gallery
+  full/      <id>.jpg    full resolution, copied when first asked for
 */
 
 var knownExts = []string{".jpg", ".jpeg", ".webp", ".png", ".avif"}
@@ -337,8 +338,10 @@ func Prefetch(ctx context.Context, cfg config.Config, ids []string) error {
 
 // Prune removes cached files for IDs that are no longer in the album.
 func Prune(cfg config.Config, keepIDs map[string]struct{}) error {
-	dir := dirFor(cfg)
+	return errors.Join(pruneDir(dirFor(cfg), keepIDs), pruneDir(fullDir(cfg), keepIDs))
+}
 
+func pruneDir(dir string, keepIDs map[string]struct{}) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -352,7 +355,7 @@ func Prune(cfg config.Config, keepIDs map[string]struct{}) error {
 			continue
 		}
 		name := e.Name() // "<id>.<ext>"
-		if dot := strings.LastIndexByte(name, '.'); dot > 0 {
+		if dot := strings.IndexByte(name, '.'); dot > 0 {
 			id := name[:dot]
 			if _, ok := keepIDs[id]; !ok {
 				_ = os.Remove(filepath.Join(dir, name))
