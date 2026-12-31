@@ -59,6 +59,34 @@ npm run dev
 
 > The web app proxies `/api/*` to the Go server via Next **rewrites**, so the browser never talks cross-origin.
 
+## ❄️ Deploy with NixOS
+
+The flake provides the `server` and `web` packages and a module that runs both:
+
+```nix
+inputs.photography-portfolio.url = "github:ShinysArc/photography-portfolio";
+```
+
+```nix
+imports = [ inputs.photography-portfolio.nixosModules.default ];
+
+services.photography-portfolio = {
+  enable = true;
+  immich = {
+    url = "http://127.0.0.1:2283";
+    albumId = "...";
+    apiKeyFile = "/run/secrets/immich-api-key"; # album.read, asset.read, asset.view
+  };
+  adminTokenFile = "/run/secrets/admin-token";
+};
+```
+
+The site listens on `127.0.0.1:8480`; put a reverse proxy in front of it. Mail and other options are in `nix/module.nix`.
+
+- `nix build .#server` and `nix build .#web` build the packages.
+- `nix flake check` also tests the whole setup in a VM, with a fake Immich.
+- After changing `web/package-lock.json` or `server/go.sum`, update the hash in `nix/web.nix` or `nix/server.nix`.
+
 ## 🔁 Update the album
 
 Trigger cache/thumbnail refresh:
@@ -80,12 +108,15 @@ curl -X POST "http://<GO_HOST>:<PORT>/api/refresh" \
 | IMMICH_API_KEY | yes | (Immich API key) |
 | IMMICH_ALBUM_ID | yes | d8dbb145-...-... |
 | ADMIN_TOKEN | yes | long random string |
+| LISTEN_HOST | no | 127.0.0.1 (default: every interface) |
 | SMTP_HOST | optional | mail.mxlogin.com |
 | SMTP_PORT | optional | 587 (or 465) |
 | SMTP_USER | optional | contact@yourdomain.com |
 | SMTP_PASS | optional | ******** |
 | CONTACT_FROM | optional | Portfolio <contact+photo@yourdomain.com> |
 | CONTACT_TO | optional | me@yourdomain.com |
+
+`IMMICH_API_KEY`, `ADMIN_TOKEN` and `SMTP_PASS` can also be read from a file: set `IMMICH_API_KEY_FILE`, and so on.
 
 - web/.env.local
 
