@@ -41,7 +41,7 @@ export default function GearPage({ params: { lang } }: Props) {
                           alt={item.name}
                           fill
                           sizes="(max-width: 768px) 100vw, 480px"
-                          className="object-contain transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                          className="object-contain transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
                         />
                       </div>
                     ))}

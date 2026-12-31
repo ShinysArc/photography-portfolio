@@ -26,14 +26,14 @@ export default function Navbar() {
     <header className="pointer-events-none sticky -top-16 [&>*]:pointer-events-auto sm:top-0 z-40 flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 sm:px-6 sm:pt-4">
       <Link
         href={localePath(lang, '/')}
-        className="flex min-h-[3.25rem] items-center rounded-full bg-card/75 px-4 font-semibold min-[380px]:px-5 min-[380px]:text-lg shadow-lg shadow-black/5 backdrop-blur-xl transition-colors duration-300 hover:text-accent"
+        className="flex min-h-[3.25rem] items-center rounded-full bg-card/90 px-4 font-semibold min-[380px]:px-5 min-[380px]:text-lg shadow-lg shadow-black/5 transition-colors duration-200 hover:text-accent"
       >
         Stéphane Gelibert
       </Link>
       {/* Below sm the links take their own row, and only that row stays on screen when scrolling. */}
       <nav
         aria-label={t.nav.label}
-        className="order-last mt-2 flex w-full rounded-full bg-card/75 p-1 shadow-lg shadow-black/5 backdrop-blur-xl sm:order-none sm:ml-auto sm:mt-0 sm:w-auto"
+        className="order-last mt-2 flex w-full rounded-full bg-card/90 p-1 shadow-lg shadow-black/5 sm:order-none sm:ml-auto sm:mt-0 sm:w-auto"
       >
         {LINKS.map(({ href, key }) => {
           const current = path === href;
@@ -51,7 +51,7 @@ export default function Navbar() {
                 <motion.span
                   layoutId="nav-current"
                   className="absolute inset-0 rounded-full bg-accent"
-                  transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  transition={{ type: 'spring', stiffness: 600, damping: 42 }}
                 />
               )}
               <span className="relative">{t.nav[key]}</span>

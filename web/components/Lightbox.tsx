@@ -19,16 +19,16 @@ import { thumbhashToDataURL } from '@/lib/thumbhash';
 import ExifCard from './ExifCard';
 import { useI18n } from './I18n';
 
-const SPRING = { type: 'spring', stiffness: 260, damping: 30 } as const;
-const GLIDE = { type: 'spring', stiffness: 300, damping: 36, restDelta: 0.5 } as const;
-const CLOSE_MS = 380;
+const SPRING = { type: 'spring', stiffness: 480, damping: 40 } as const;
+const GLIDE = { type: 'spring', stiffness: 520, damping: 46, restDelta: 0.5 } as const;
+const CLOSE_MS = 230;
 const SLIDE_GAP = 24; // px between photos in the carousel
 const AHEAD = 2; // photos kept ready on each side
 const FLICK = 200; // px/s that turns the page however short the swipe
 const DISMISS = 110; // px pulled down that closes the viewer
 
 const BUTTON =
-  'flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition duration-300 hover:bg-white/30 active:scale-90 disabled:pointer-events-none disabled:opacity-30';
+  'flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition duration-200 hover:bg-white/30 active:scale-90 disabled:pointer-events-none disabled:opacity-30';
 
 type Size = { width: number; height: number };
 type Pose = { x: number; y: number; scale: number; opacity: number };
@@ -105,7 +105,7 @@ function Slide({
       aria-hidden={hidden || undefined}
     >
       <motion.div
-        className="pointer-events-auto absolute overflow-hidden bg-cover shadow-2xl shadow-black/40 transition-[left,top,width,height] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none md:rounded-md"
+        className="pointer-events-auto absolute overflow-hidden bg-cover shadow-2xl shadow-black/40 transition-[left,top,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none md:rounded-md"
         style={{
           ...box,
           originX: 0,
@@ -225,7 +225,7 @@ function Viewer({
     // globals.css reserves a scrollbar gutter, which shows the root background: match the viewer.
     root.style.backgroundColor = '#071318';
     dialog.current?.focus();
-    const t = setTimeout(() => setOpened(true), 600);
+    const t = setTimeout(() => setOpened(true), 350);
     return () => {
       clearTimeout(t);
       root.style.overflow = overflow;
@@ -361,7 +361,7 @@ function Viewer({
           className="absolute inset-0 overflow-hidden bg-[#071318]"
           initial={{ opacity: 0 }}
           animate={{ opacity: present ? 1 : 0 }}
-          transition={{ duration: 0.35 }}
+          transition={{ duration: 0.2 }}
         >
           <AnimatePresence>
             {blur && (
@@ -372,7 +372,7 @@ function Viewer({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.6 }}
+                transition={{ duration: 0.3 }}
               />
             )}
           </AnimatePresence>

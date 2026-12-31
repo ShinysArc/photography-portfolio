@@ -59,28 +59,28 @@
     @apply text-4xl font-semibold sm:text-5xl;
   }
   .panel {
-    @apply rounded-[1.75rem] bg-card/75 shadow-xl shadow-black/5 backdrop-blur-xl;
+    @apply rounded-[1.75rem] bg-card/90 shadow-xl shadow-black/5;
   }
   .text-link {
     @apply font-medium text-accent underline decoration-1 underline-offset-4 transition-[text-underline-offset] hover:underline-offset-8;
   }
   .button {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 font-medium text-accentFg transition duration-300 hover:shadow-lg hover:shadow-accent/40 active:scale-95 disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 font-medium text-accentFg transition duration-200 hover:shadow-lg hover:shadow-accent/40 active:scale-95 disabled:opacity-60;
   }
   .field {
-    @apply mt-2 block w-full rounded-2xl border border-muted/60 bg-surface/60 px-4 py-3 text-base text-text transition-colors duration-300 hover:border-accent focus:border-accent;
+    @apply mt-2 block w-full rounded-2xl border border-muted/60 bg-surface/60 px-4 py-3 text-base text-text transition-colors duration-200 hover:border-accent focus:border-accent;
   }
 
   /* Entrance, in CSS so pages still show before (or without) JavaScript. --i staggers siblings. */
   .rise {
-    animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 90ms);
+    animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
   }
 
   .glow {
     @apply absolute h-[90vmax] w-[90vmax] rounded-full;
     opacity: var(--glow-opacity);
-    transition: background-color 1.4s ease;
+    transition: background-color 0.6s ease;
     mask-image: radial-gradient(closest-side, black, transparent);
     -webkit-mask-image: radial-gradient(closest-side, black, transparent);
   }
@@ -88,26 +88,18 @@
     top: -45vmax;
     left: -30vmax;
     background-color: hsl(var(--glow-a) var(--glow-lightness));
-    animation: drift 26s ease-in-out infinite alternate;
   }
   .glow-b {
     right: -35vmax;
     bottom: -45vmax;
     background-color: hsl(var(--glow-b) var(--glow-lightness));
-    animation: drift 32s ease-in-out infinite alternate-reverse;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(1.5rem) scale(0.98);
-  }
-}
-
-@keyframes drift {
-  to {
-    transform: translate(8vmax, 6vmax) scale(1.12);
+    transform: translateY(0.75rem);
   }
 }
 
@@ -123,8 +115,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .glow {
+  .rise {
     animation: none;
   }
   .theme-transition *,

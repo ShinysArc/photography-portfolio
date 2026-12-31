@@ -29,7 +29,7 @@ export function LangSwitch() {
       onPointerDown={remember}
       onClick={remember}
       aria-label={other === 'fr' ? 'Passer en français' : 'Switch to English'}
-      className="group inline-flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-full bg-card/75 shadow-lg shadow-black/5 backdrop-blur-xl transition duration-300 active:scale-90"
+      className="group inline-flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-full bg-card/90 shadow-lg shadow-black/5 transition duration-200 active:scale-90"
     >
       <Flag
         lang={other}

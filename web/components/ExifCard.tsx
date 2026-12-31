@@ -29,7 +29,7 @@ function Rolling({ value }: { value: string }) {
           initial={{ y: '100%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '-100%', opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 40 }}
         >
           {value}
         </motion.span>
@@ -42,7 +42,7 @@ export default function ExifCard({ item }: { item: Item }) {
   const { lang, t: text } = useI18n();
   const { exif } = item;
   const tint = photoTint(item);
-  const icon = 'h-5 w-5 shrink-0 text-[hsl(var(--tint)_78%)] transition-colors duration-700';
+  const icon = 'h-5 w-5 shrink-0 text-[hsl(var(--tint)_78%)] transition-colors duration-200';
 
   const settings = [
     exif.focalLength && {
@@ -73,7 +73,7 @@ export default function ExifCard({ item }: { item: Item }) {
 
   return (
     <div
-      className="rounded-[1.75rem] bg-[hsl(var(--tint)_16%/0.88)] p-4 text-white shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 transition-colors duration-700 md:p-5"
+      className="rounded-[1.75rem] bg-[hsl(var(--tint)_16%/0.88)] p-4 text-white shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 transition-colors duration-200 md:p-5"
       style={{ '--tint': tint } as React.CSSProperties}
     >
       {settings.length > 0 && (
@@ -116,7 +116,7 @@ export default function ExifCard({ item }: { item: Item }) {
           {tags.map((t) => (
             <li
               key={t.id}
-              className="rounded-full bg-[hsl(var(--tint)_78%/0.2)] px-3 py-1 text-sm transition-colors duration-700"
+              className="rounded-full bg-[hsl(var(--tint)_78%/0.2)] px-3 py-1 text-sm transition-colors duration-200"
             >
               {tagLabel(t, lang)}
             </li>

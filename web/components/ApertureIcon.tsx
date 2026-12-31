@@ -26,7 +26,7 @@ function iris(r: number): string {
 export default function ApertureIcon({ f, className }: { f: number; className?: string }) {
   const closed = Math.min(1, Math.max(0, Math.log2(f / 1.2) / Math.log2(22 / 1.2)));
   const radius = 8.6 - closed * 7;
-  const spring = useSpring(radius, { stiffness: 120, damping: 16 });
+  const spring = useSpring(radius, { stiffness: 260, damping: 24 });
   const d = useTransform(spring, (r) => iris(Math.min(9.5, Math.max(0.8, r))));
 
   useEffect(() => spring.set(radius), [spring, radius]);

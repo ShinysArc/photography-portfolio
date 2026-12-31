@@ -86,7 +86,7 @@ function Tile({
   return (
     // The wrapper glides to its new place when the layout changes, e.g. after filtering.
     <div
-      className="absolute left-0 top-0 transition-[transform,width,height] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:z-10 motion-reduce:transition-none"
+      className="absolute left-0 top-0 transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:z-10 motion-reduce:transition-none"
       style={{ width, height, transform: `translate(${x}px, ${y}px)` }}
     >
       <motion.button
@@ -96,16 +96,16 @@ function Tile({
           // Likely about to be opened: start on the full-size version.
           new window.Image().src = photoSrc(item);
         }}
-        className="group block scroll-my-24 h-full w-full cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-shadow duration-500 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)]"
+        className="group block scroll-my-24 h-full w-full cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-shadow duration-200 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)]"
         style={
           {
             '--tint': tint,
             backgroundImage: blur ? `url(${blur})` : undefined,
           } as React.CSSProperties
         }
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1, transition: { duration: 0.6, delay } }}
-        exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.25 } }}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1, transition: { duration: 0.28, delay } }}
+        exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.15 } }}
         whileTap={{ scale: 0.97 }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,7 +118,7 @@ function Tile({
           loading={eager ? 'eager' : 'lazy'}
           decoding={loaded ? 'sync' : 'async'}
           onLoad={onLoad}
-          className={`h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transform-none ${
+          className={`h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.05] motion-reduce:transform-none ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -210,7 +210,7 @@ export default function PhotoGrid({
           <Tile
             key={cell.item.id}
             cell={cell}
-            delay={Math.min(i, 8) * 0.05}
+            delay={Math.min(i, 8) * 0.02}
             eager={i < warm}
             onOpen={onOpen}
             onRatio={onRatio}
