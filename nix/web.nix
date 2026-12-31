@@ -4,7 +4,6 @@
   stdenv,
   buildNpmPackage,
   nodejs_22,
-  autoPatchelfHook,
   makeBinaryWrapper,
   # Where /api is sent. Next.js fixes it at build time.
   apiBase ? "http://127.0.0.1:8481",
@@ -12,6 +11,9 @@
   cacheDir ? "/var/cache/photography-portfolio",
 }:
 
+let
+  libraryPath = lib.makeLibraryPath [ stdenv.cc.cc ];
+in
 buildNpmPackage {
   pname = "photography-portfolio-web";
   version = "1.0.0";
@@ -39,11 +41,12 @@ buildNpmPackage {
   # Update after changing package-lock.json, same procedure as vendorHash in server.nix.
   npmDepsHash = "sha256-XFiJhCgpaXKBN6Lx56j0FiD1gLE+hMQB/viSOPS3h4g=";
 
-  nativeBuildInputs = [
-    autoPatchelfHook
-    makeBinaryWrapper
-  ];
-  buildInputs = [ (lib.getLib stdenv.cc.cc) ]; # libstdc++, for sharp's prebuilt binaries
+  nativeBuildInputs = [ makeBinaryWrapper ];
+
+  # sharp's prebuilt libvips crashes once patchelf has edited it, so it is left alone. It finds
+  # libstdc++ through LD_LIBRARY_PATH instead.
+  dontPatchELF = true;
+  dontStrip = true;
 
   env = {
     NEXT_PUBLIC_API_BASE = apiBase;
@@ -68,10 +71,22 @@ buildNpmPackage {
 
     makeWrapper ${lib.getExe nodejs_22} $out/bin/photography-portfolio-web \
       --add-flags $app/server.js \
+      --prefix LD_LIBRARY_PATH : ${libraryPath} \
       --set-default NODE_ENV production \
       --set-default NEXT_TELEMETRY_DISABLED 1
 
     runHook postInstall
+  '';
+
+  # Without a working sharp, the server dies on the first photo it resizes. Better to find out here.
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+
+    LD_LIBRARY_PATH=${libraryPath} ${lib.getExe nodejs_22} \
+      ${./check-sharp.js} $out/share/photography-portfolio public/me.jpg
+
+    runHook postInstallCheck
   '';
 
   meta = {
