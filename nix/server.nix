@@ -20,7 +20,7 @@ buildGoModule {
 
   # Update after changing go.mod or go.sum: set to lib.fakeHash, build, and copy
   # the "got:" hash from the error.
-  vendorHash = "sha256-ydvXObBj9rjKIXTTuzxRWbKsLioCSyZE+zjjOVP1gg0=";
+  vendorHash = "sha256-biqLquIy1IylhWWJnWFoVotgagRDG9SWP40AmBta+Bw=";
 
   env.CGO_ENABLED = "0";
   ldflags = [
