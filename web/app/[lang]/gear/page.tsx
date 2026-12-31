@@ -1,22 +1,32 @@
 import Image from 'next/image';
 
 import { gear, type GearPhoto } from '@/data/gear';
+import { alternates, dictionaries, type Lang } from '@/lib/i18n';
 
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Gear' };
+type Props = { params: { lang: Lang } };
+
+export const generateMetadata = ({ params: { lang } }: Props): Metadata => ({
+  title: dictionaries[lang].nav.gear,
+  alternates: alternates(lang, '/gear'),
+});
 
 const srcOf = (p: GearPhoto) => (p.kind === 'immich' ? `/api/img/${p.assetId}?q=preview` : p.src);
 
-export default function GearPage() {
+export default function GearPage({ params: { lang } }: Props) {
   return (
     <section className="page">
-      <h1 className="rise page-title mb-8">Gear</h1>
+      <h1 className="rise page-title mb-8">{dictionaries[lang].nav.gear}</h1>
 
       <div className="space-y-10">
         {gear.map((g, i) => (
-          <section key={g.group} className="rise" style={{ '--i': i + 1 } as React.CSSProperties}>
-            <h2 className="mb-4 text-lg font-medium text-muted">{g.group}</h2>
+          <section
+            key={g.group.en}
+            className="rise"
+            style={{ '--i': i + 1 } as React.CSSProperties}
+          >
+            <h2 className="mb-4 text-lg font-medium text-muted">{g.group[lang]}</h2>
             <div className="space-y-6">
               {g.items.map((item) => (
                 <article key={item.name} className="panel group grid gap-1 p-3 md:grid-cols-2">
@@ -38,9 +48,9 @@ export default function GearPage() {
                   </div>
                   <div className="max-w-prose self-center p-4 sm:p-8">
                     <h3 className="text-2xl font-semibold tracking-tight">{item.name}</h3>
-                    {item.note && <p className="mt-1 text-muted">{item.note}</p>}
+                    {item.note && <p className="mt-1 text-muted">{item.note[lang]}</p>}
                     {item.about && (
-                      <p className="mt-4 whitespace-pre-wrap leading-relaxed">{item.about}</p>
+                      <p className="mt-4 whitespace-pre-wrap leading-relaxed">{item.about[lang]}</p>
                     )}
                   </div>
                 </article>
