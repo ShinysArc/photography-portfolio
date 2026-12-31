@@ -56,7 +56,7 @@
     @apply mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12;
   }
   .page-title {
-    @apply text-4xl font-semibold tracking-tight sm:text-5xl;
+    @apply text-4xl font-semibold sm:text-5xl;
   }
   .panel {
     @apply rounded-[1.75rem] bg-card/75 shadow-xl shadow-black/5 backdrop-blur-xl;

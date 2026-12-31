@@ -26,7 +26,7 @@ export default function Navbar() {
     <header className="pointer-events-none sticky -top-16 [&>*]:pointer-events-auto sm:top-0 z-40 flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 sm:px-6 sm:pt-4">
       <Link
         href={localePath(lang, '/')}
-        className="flex min-h-[3.25rem] items-center rounded-full bg-card/75 px-4 font-semibold tracking-tight min-[380px]:px-5 min-[380px]:text-lg shadow-lg shadow-black/5 backdrop-blur-xl transition-colors duration-300 hover:text-accent"
+        className="flex min-h-[3.25rem] items-center rounded-full bg-card/75 px-4 font-semibold min-[380px]:px-5 min-[380px]:text-lg shadow-lg shadow-black/5 backdrop-blur-xl transition-colors duration-300 hover:text-accent"
       >
         Stéphane Gelibert
       </Link>

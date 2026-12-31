@@ -47,7 +47,7 @@ export default function GearPage({ params: { lang } }: Props) {
                     ))}
                   </div>
                   <div className="max-w-prose self-center p-4 sm:p-8">
-                    <h3 className="text-2xl font-semibold tracking-tight">{item.name}</h3>
+                    <h3 className="text-2xl font-semibold">{item.name}</h3>
                     {item.note && <p className="mt-1 text-muted">{item.note[lang]}</p>}
                     {item.about && (
                       <p className="mt-4 whitespace-pre-wrap leading-relaxed">{item.about[lang]}</p>
