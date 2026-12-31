@@ -99,7 +99,12 @@ function useMove(
 
     if (hidden) {
       if (!before.hidden) {
-        el.animate({ opacity: [1, 0], visibility: ['visible', 'visible'] }, FADE_OUT);
+        // It has been put away already: fade it where it was.
+        const there = at(from, from.width / width);
+        el.animate(
+          { opacity: [1, 0], visibility: ['visible', 'visible'], transform: [there, there] },
+          FADE_OUT,
+        );
       }
     } else if (before.hidden) {
       el.animate({ opacity: [0, 1] }, FADE_IN);
@@ -113,6 +118,17 @@ function useMove(
   }, [x, y, width, height, hidden, motion]);
 
   return ref;
+}
+
+/** A spot for a filtered-out photo within the grid: beyond it, it would make the page scroll on, empty. */
+function putAway({ x, y, width, height }: Spot & { height: number }, gridW: number, gridH: number) {
+  const k = Math.min(1, gridW / width, gridH / height);
+  return {
+    x: Math.max(0, Math.min(x, gridW - width * k)),
+    y: Math.max(0, Math.min(y, gridH - height * k)),
+    width: width * k,
+    height: height * k,
+  };
 }
 
 /** Memoised: with a long album, redrawing every tile takes long enough to be felt. */
@@ -284,8 +300,8 @@ function PhotoGrid({
 
   useGlow(box, cells);
 
-  // Filtered-out photos stay in the page, hidden where they last were: adding and removing dozens of
-  // them at once would freeze the animation it is meant to play.
+  // Filtered-out photos stay in the page, only hidden: adding and removing dozens of them at once
+  // would freeze the animation it is meant to play.
   const places = useRef(new Map<string, Placed<Item>>());
   const visible = useMemo(() => new Set(cells.map((c) => c.item.id)), [cells]);
   cells.forEach((c) => places.current.set(c.item.id, c));
@@ -307,7 +323,9 @@ function PhotoGrid({
   return (
     <div ref={box} className="relative" style={{ height }}>
       {items.map((item, i) => {
-        const place = places.current.get(item.id);
+        const hidden = !visible.has(item.id);
+        const spot = places.current.get(item.id);
+        const place = spot && hidden ? putAway(spot, width, height) : spot;
         return (
           place && (
             <Tile
@@ -317,7 +335,7 @@ function PhotoGrid({
               y={place.y}
               width={place.width}
               height={place.height}
-              hidden={!visible.has(item.id)}
+              hidden={hidden}
               delay={returning ? null : Math.min(i, 10) * 20}
               eager={i < warm}
               motion={motion}
