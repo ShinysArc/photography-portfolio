@@ -28,7 +28,7 @@ export function TagFilter({
       onClick={onClick}
       aria-pressed={pressed}
       className={clsx(
-        'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.95rem] transition duration-300 active:scale-95',
+        'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.95rem] transition duration-200 active:scale-95',
         pressed
           ? 'bg-accent text-accentFg shadow-lg shadow-accent/25'
           : 'bg-card/60 text-text hover:bg-card',
@@ -43,7 +43,8 @@ export function TagFilter({
     <div
       role="group"
       aria-label={text.gallery.filter}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+      // Scrolling clips the shadows, so it gets room for them below; from sm up it wraps instead.
+      className="-mx-4 -mb-6 flex gap-2 overflow-x-auto px-4 pb-8 pt-2 [scrollbar-width:none] sm:mx-0 sm:mb-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-2"
     >
       {chip(text.gallery.all, total, active.length === 0, () => onChange([]))}
       {tags.map((t) => chip(t.label, t.count, active.includes(t.id), () => toggle(t.id)))}
