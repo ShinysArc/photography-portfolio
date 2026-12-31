@@ -5,10 +5,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"image"
-	_ "image/jpeg"
-    _ "image/png"
-    _ "golang.org/x/image/webp"
+	"image/jpeg"
+	_ "image/png"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +16,8 @@ import (
 	"sync"
 
 	thumbhash "github.com/galdor/go-thumbhash"
+	"golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
 
 	"github.com/ShinysArc/photography-portfolio/server/internal/config"
 	"github.com/ShinysArc/photography-portfolio/server/internal/immich"
@@ -118,8 +120,104 @@ func savePreviewFile(cfg config.Config, id, contentType string, r io.Reader) (st
 	return final, nil
 }
 
-// DownloadAndCache fetches images from Immich and writes it to disk.
+// DownloadAndCache fetches a photo from Immich and writes it to disk. Immich can have the photo but not
+// its preview (never generated, or lost in a move), so the original is used when the preview fails.
 func DownloadAndCache(ctx context.Context, cfg config.Config, id string) (string, string, error) {
+	path, ct, err := downloadPreview(ctx, cfg, id)
+	if err == nil || ctx.Err() != nil {
+		return path, ct, err
+	}
+	path, origErr := previewFromOriginal(ctx, cfg, id)
+	if origErr != nil {
+		return "", "", fmt.Errorf("preview: %w; original: %w", err, origErr)
+	}
+	return path, "image/jpeg", nil
+}
+
+const (
+	previewSize    = 1440 // px, the longest side, like Immich's own previews
+	previewQuality = 85
+)
+
+// Decoding a 24-megapixel photo takes around 100 MB, so only a few at a time.
+var originals = make(chan struct{}, 2)
+
+func previewFromOriginal(ctx context.Context, cfg config.Config, id string) (string, error) {
+	originals <- struct{}{}
+	defer func() { <-originals }()
+
+	orientation, err := immich.Orientation(ctx, cfg, id)
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, immich.OriginalURL(cfg, id), nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("x-api-key", cfg.ImmichAPIKey)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(io.LimitReader(res.Body, 300))
+		return "", fmt.Errorf("%s %s", res.Status, b)
+	}
+	img, _, err := image.Decode(res.Body)
+	if err != nil {
+		return "", err
+	}
+
+	pr, pw := io.Pipe()
+	go func() {
+		pw.CloseWithError(jpeg.Encode(pw, upright(shrink(img, previewSize), orientation), &jpeg.Options{Quality: previewQuality}))
+	}()
+	return savePreviewFile(cfg, id, "image/jpeg", pr)
+}
+
+// shrink scales img down so that its longest side is at most size.
+func shrink(img image.Image, size int) *image.RGBA {
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	if longest := max(w, h); longest > size {
+		w, h = max(1, w*size/longest), max(1, h*size/longest)
+	}
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.CatmullRom.Scale(out, out.Bounds(), img, img.Bounds(), draw.Src, nil)
+	return out
+}
+
+// upright applies an EXIF orientation (1 to 8), which originals carry but decoding ignores.
+func upright(img *image.RGBA, orientation int) *image.RGBA {
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	// For each orientation, where the pixel shown at (x, y) comes from.
+	from := map[int]func(x, y int) (int, int){
+		2: func(x, y int) (int, int) { return w - 1 - x, y },
+		3: func(x, y int) (int, int) { return w - 1 - x, h - 1 - y },
+		4: func(x, y int) (int, int) { return x, h - 1 - y },
+		5: func(x, y int) (int, int) { return y, x },
+		6: func(x, y int) (int, int) { return y, h - 1 - x },
+		7: func(x, y int) (int, int) { return w - 1 - y, h - 1 - x },
+		8: func(x, y int) (int, int) { return w - 1 - y, x },
+	}[orientation]
+	if from == nil {
+		return img
+	}
+	outW, outH := w, h
+	if orientation >= 5 {
+		outW, outH = h, w
+	}
+	out := image.NewRGBA(image.Rect(0, 0, outW, outH))
+	for y := range outH {
+		for x := range outW {
+			sx, sy := from(x, y)
+			out.SetRGBA(x, y, img.RGBAAt(sx, sy))
+		}
+	}
+	return out
+}
+
+func downloadPreview(ctx context.Context, cfg config.Config, id string) (string, string, error) {
 	if p, ct, ok := FindCached(cfg, id); ok {
 		return p, ct, nil
 	}
@@ -177,9 +275,10 @@ func Prefetch(ctx context.Context, cfg config.Config, ids []string) error {
 
 	const workers = 8
 	var (
-		wg   sync.WaitGroup
-		mu   sync.Mutex
-		next = 0
+		wg     sync.WaitGroup
+		mu     sync.Mutex
+		next   = 0
+		failed = 0
 	)
 	errs := make(chan error, 1)
 
@@ -210,7 +309,9 @@ func Prefetch(ctx context.Context, cfg config.Config, ids []string) error {
 			mu.Unlock()
 
 			if _, _, err := DownloadAndCache(ctx, cfg, j.id); err != nil {
+				log.Printf("photo %s: %v", j.id, err)
 				mu.Lock()
+				failed++
 				select {
 				case errs <- err:
 				default:
@@ -226,6 +327,7 @@ func Prefetch(ctx context.Context, cfg config.Config, ids []string) error {
 	}
 	wg.Wait()
 	close(errs)
+	log.Printf("photos: %d downloaded, %d failed, %d already here", next-failed, failed, len(unique)-len(jobs))
 
 	if e, ok := <-errs; ok && e != nil {
 		return e

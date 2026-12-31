@@ -198,6 +198,27 @@ func GetAsset(ctx context.Context, cfg config.Config, id string) (Asset, error) 
 	return out, getJSON(ctx, cfg, url, &out)
 }
 
+// Orientation is the EXIF orientation of the original file, 1 when upright or unknown.
+func Orientation(ctx context.Context, cfg config.Config, id string) (int, error) {
+	var out struct {
+		ExifInfo struct {
+			Orientation string `json:"orientation"`
+		} `json:"exifInfo"`
+	}
+	if err := getJSON(ctx, cfg, fmt.Sprintf("%s/api/assets/%s", cfg.ImmichURL, id), &out); err != nil {
+		return 0, err
+	}
+	n, err := strconv.Atoi(out.ExifInfo.Orientation)
+	if err != nil {
+		return 1, nil
+	}
+	return n, nil
+}
+
+func OriginalURL(cfg config.Config, id string) string {
+	return fmt.Sprintf("%s/api/assets/%s/original", cfg.ImmichURL, id)
+}
+
 func ImageURL(cfg config.Config, id, q string) string {
 	switch strings.ToLower(q) {
 	case "thumbnail":

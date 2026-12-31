@@ -75,7 +75,7 @@ services.photography-portfolio = {
   immich = {
     url = "http://127.0.0.1:2283";
     albumId = "...";
-    apiKeyFile = "/run/secrets/immich-api-key"; # album.read, asset.read, asset.view
+    apiKeyFile = "/run/secrets/immich-api-key"; # album.read, asset.read, asset.view, asset.download
   };
   adminTokenFile = "/run/secrets/admin-token";
 };
@@ -141,5 +141,6 @@ The server prints one access line per request:
 
 ## 🛟 Troubleshooting
 
+- Photos missing from the gallery: the server logs why each one failed. If Immich lost their previews, the originals are used, which needs the `asset.download` permission.
 - Images refetching: run `/api/refresh` to prefetch; check DATA_DIR/img/preview.
 - No data in UI: confirm `GET /api/cache` returns JSON and Next rewrites point to NEXT_PUBLIC_API_BASE.
