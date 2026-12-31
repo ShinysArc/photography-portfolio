@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
   aspectRatio,
@@ -11,6 +11,7 @@ import {
   rowTarget,
   thumbProps,
 } from '@/lib/photos';
+import { setGlow } from '@/lib/glow';
 import { thumbhashToDataURL } from '@/lib/thumbhash';
 
 import { useI18n } from './I18n';
@@ -46,6 +47,74 @@ function useWarmUp(total: number): number {
   return count;
 }
 
+const FADE_IN = { duration: 180, easing: 'ease-out' };
+const FADE_OUT = { duration: 100, easing: 'ease-in' };
+const MOVE = { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+type Spot = { x: number; y: number; width: number };
+
+const at = ({ x, y }: Spot, scale = 1) => `translate(${x}px, ${y}px) scale(${scale})`;
+
+/** What the tiles need to know to decide whether to move or to jump. Read when they are placed. */
+type Motion = { on: boolean; top: number; bottom: number };
+
+/**
+ * Take a tile to its new place, e.g. after filtering. It gets its final size at once and is only
+ * scaled on the way there: animating the size itself would lay out and repaint every photo on every
+ * frame. Photos the filters remove or bring back fade in place. Nothing is animated off screen.
+ */
+function useMove(
+  { x, y, width }: Spot,
+  height: number,
+  hidden: boolean,
+  motion: React.RefObject<Motion>,
+) {
+  const ref = useRef<HTMLDivElement>(null);
+  const last = useRef<(Spot & { hidden: boolean }) | null>(null);
+  const flight = useRef<{ from: Spot; to: Spot; animation: Animation } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const before = last.current;
+    const to = { x, y, width };
+    last.current = { ...to, hidden };
+    if (!el || !before) return;
+    const moved = before.x !== x || before.y !== y || before.width !== width;
+    if (!moved && before.hidden === hidden) return;
+
+    // Set off from where it is right now, which may be halfway through the previous move.
+    let from: Spot = before;
+    if (flight.current) {
+      const { from: a, to: b, animation } = flight.current;
+      const p = animation.effect?.getComputedTiming().progress ?? 1;
+      const mix = (u: number, v: number) => u + (v - u) * p;
+      from = { x: mix(a.x, b.x), y: mix(a.y, b.y), width: mix(a.width, b.width) };
+      flight.current = null;
+    }
+    el.getAnimations().forEach((animation) => animation.cancel());
+
+    const { on, top, bottom } = motion.current ?? { on: false, top: 0, bottom: 0 };
+    const onScreen = (spotY: number) => spotY < bottom && spotY + height > top;
+    if (!on || !(onScreen(from.y) || onScreen(y))) return;
+
+    if (hidden) {
+      if (!before.hidden) {
+        el.animate({ opacity: [1, 0], visibility: ['visible', 'visible'] }, FADE_OUT);
+      }
+    } else if (before.hidden) {
+      el.animate({ opacity: [0, 1] }, FADE_IN);
+    } else {
+      const animation = el.animate({ transform: [at(from, from.width / width), at(to)] }, MOVE);
+      flight.current = { from, to, animation };
+      animation.onfinish = () => {
+        flight.current = null;
+      };
+    }
+  }, [x, y, width, height, hidden, motion]);
+
+  return ref;
+}
+
 /** Memoised: with a long album, redrawing every tile takes long enough to be felt. */
 const Tile = memo(function Tile({
   item,
@@ -56,6 +125,7 @@ const Tile = memo(function Tile({
   hidden,
   delay,
   eager,
+  motion,
   onOpen,
   onRatio,
 }: {
@@ -67,10 +137,12 @@ const Tile = memo(function Tile({
   hidden: boolean; // left out by the filters
   delay: number | null; // ms before its entrance, null for none
   eager: boolean;
+  motion: React.RefObject<Motion>;
   onOpen: (item: Item) => void;
   onRatio: (id: string, ratio: number) => void;
 }) {
   const { lang } = useI18n();
+  const wrapper = useMove({ x, y, width }, height, hidden, motion);
   const [loaded, setLoaded] = useState(() => seen.has(item.id));
   const img = useRef<HTMLImageElement>(null);
   const blur = useMemo(
@@ -94,14 +166,10 @@ const Tile = memo(function Tile({
   }, [onLoad]);
 
   return (
-    // The wrapper glides to its new place when the layout changes, e.g. after filtering.
     <div
-      className={`absolute left-0 top-0 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:z-10 motion-reduce:transition-none ${
-        hidden
-          ? 'invisible transition-[visibility] delay-150'
-          : 'transition-[transform,width,height] duration-300'
-      }`}
-      style={{ width, height, transform: `translate(${x}px, ${y}px)` }}
+      ref={wrapper}
+      className={`absolute left-0 top-0 origin-top-left hover:z-10 ${hidden ? 'invisible' : ''}`}
+      style={{ width, height, transform: at({ x, y, width }) }}
     >
       <button
         id={`photo-${item.id}`}
@@ -110,9 +178,7 @@ const Tile = memo(function Tile({
           // Likely about to be opened: start on the full-size version.
           new window.Image().src = photoSrc(item);
         }}
-        className={`group block h-full w-full scroll-my-24 cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-[opacity,transform,box-shadow] duration-150 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)] active:scale-[0.98] ${
-          hidden ? 'scale-90 opacity-0' : ''
-        } ${delay === null ? '' : 'tile-in'}`}
+        className={`group block h-full w-full scroll-my-24 cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-[transform,box-shadow] duration-150 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)] active:scale-[0.98] ${delay === null ? '' : 'tile-in'}`}
         style={
           {
             '--tint': tint,
@@ -131,7 +197,7 @@ const Tile = memo(function Tile({
           loading={eager ? 'eager' : 'lazy'}
           decoding={loaded ? 'sync' : 'async'}
           onLoad={onLoad}
-          className={`h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.05] motion-reduce:transform-none ${
+          className={`h-full w-full object-cover transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.05] motion-reduce:transform-none ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -143,8 +209,6 @@ const Tile = memo(function Tile({
 /** Colour the page glow after the photos in the middle of the screen. */
 function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
   useEffect(() => {
-    const glow = document.getElementById('glow')?.style;
-    if (!glow) return;
     let frame = 0;
 
     const update = () => {
@@ -153,8 +217,7 @@ function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
       const middle = window.innerHeight / 2 - box.current.getBoundingClientRect().top;
       const row = cells.filter((c) => c.y <= middle && c.y + c.height + GAP > middle);
       const shown = row.length ? row : [cells[middle < 0 ? 0 : cells.length - 1]];
-      glow.setProperty('--glow-a', photoTint(shown[0].item));
-      glow.setProperty('--glow-b', photoTint(shown[shown.length - 1].item));
+      setGlow([photoTint(shown[0].item), photoTint(shown[shown.length - 1].item)]);
     };
     const schedule = () => {
       frame ||= requestAnimationFrame(update);
@@ -165,10 +228,11 @@ function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
     return () => {
       window.removeEventListener('scroll', schedule);
       cancelAnimationFrame(frame);
-      glow.removeProperty('--glow-a');
-      glow.removeProperty('--glow-b');
     };
   }, [box, cells]);
+
+  // The other pages have the glow's own colours.
+  useEffect(() => () => setGlow(null), []);
 }
 
 /** `items` is the whole album and `shown` what the filters let through, in the same order. */
@@ -226,6 +290,20 @@ function PhotoGrid({
   const visible = useMemo(() => new Set(cells.map((c) => c.item.id)), [cells]);
   cells.forEach((c) => places.current.set(c.item.id, c));
 
+  // Photos move when the filters change, but keep up with the window when it is being resized.
+  const motion = useRef<Motion>({ on: false, top: 0, bottom: 0 });
+  const laidOut = useRef({ shown, width });
+  if (laidOut.current.shown !== shown || laidOut.current.width !== width) {
+    const top = -(box.current?.getBoundingClientRect().top ?? 0);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    motion.current = {
+      on: laidOut.current.width === width && !still,
+      top,
+      bottom: top + window.innerHeight,
+    };
+    laidOut.current = { shown, width };
+  }
+
   return (
     <div ref={box} className="relative" style={{ height }}>
       {items.map((item, i) => {
@@ -242,6 +320,7 @@ function PhotoGrid({
               hidden={!visible.has(item.id)}
               delay={returning ? null : Math.min(i, 10) * 20}
               eager={i < warm}
+              motion={motion}
               onOpen={onOpen}
               onRatio={onRatio}
             />
