@@ -4,7 +4,15 @@ import Navbar from '@/components/Navbar';
 import SiteFooter from '@/components/SiteFooter';
 
 import Providers from './providers';
-import { Metadata } from 'next';
+
+import type { Metadata, Viewport } from 'next';
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#dfedf0' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a1c24' },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://photo.stephanegelibert.com'),
@@ -29,11 +37,6 @@ export const metadata: Metadata = {
     other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#000000' }],
   },
 
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafafa' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0b0c' },
-  ],
-
   openGraph: {
     type: 'website',
     url: '/',
@@ -56,10 +59,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <body className="flex min-h-screen flex-col">
         <Providers>
+          <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+            <div className="glow glow-a" />
+            <div className="glow glow-b" />
+          </div>
           <Navbar />
-          {children}
+          <main className="flex-1">{children}</main>
           <SiteFooter />
         </Providers>
       </body>
