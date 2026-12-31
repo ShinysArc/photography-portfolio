@@ -63,7 +63,7 @@ export const gear: GearGroup[] = [
     items: [
       {
         name: 'Godox iT30 Pro',
-        photo: { kind: 'url', src: '/gear/godox_it30_pro.jpg' },
+        photo: { kind: 'url', src: '/gear/godox_it30_pro_c.jpg' },
         about: {
           en: 'I’ve spent countless nights shooting parties, and a big flash is the first thing I’d leave at home. This one lives in my pocket, so it’s always there when the lights go down. I love how direct flash freezes people mid-laugh, and it’s small enough that my friends forget about it and stay themselves.',
           fr: 'J’ai passé d’innombrables nuits à photographier des soirées, et un gros flash est la première chose que je laisserais à la maison. Celui-ci reste dans ma poche, alors il est toujours là quand les lumières baissent. J’adore la façon dont le flash direct fige les gens en plein éclat de rire, et il est si petit que mes amis l’oublient et restent naturels.',
