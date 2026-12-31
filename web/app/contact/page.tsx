@@ -1,13 +1,11 @@
 'use client';
 
-import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function ContactPage() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [ok, setOk] = useState<boolean | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -17,17 +15,12 @@ export default function ContactPage() {
 
   useEffect(() => setStartedAt(Date.now()), []);
 
-  const canSend = useMemo(() => {
-    return !sending && name.trim() && email.trim() && message.trim();
-  }, [sending, name, email, message]);
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSend) return;
+    if (sending) return;
 
     setSending(true);
     setOk(null);
-    setError(null);
 
     try {
       const res = await fetch('/api/contact', {
@@ -42,102 +35,114 @@ export default function ContactPage() {
           startedAt,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setOk(true);
       setName('');
       setEmail('');
       setSubject('');
       setMessage('');
-    } catch (err: any) {
+    } catch {
       setOk(false);
-      setError(err?.message || 'Failed to send');
     } finally {
       setSending(false);
     }
   }
 
   return (
-    <section className="mx-auto w-full max-w-[var(--container-w)]">
-      <h1 className="text-2xl font-bold mb-2">Contact</h1>
-      <p className="opacity-80 mb-6">Send me a note and I’ll get back to you as soon as I can.</p>
+    <section className="page">
+      <div className="mx-auto max-w-xl">
+        <h1 className="rise page-title mb-3">Contact</h1>
+        <p className="rise mb-6 text-muted">
+          Send me a note and I’ll get back to you as soon as I can.
+        </p>
 
-      <form onSubmit={onSubmit} className="grid gap-4 max-w-2xl">
-        {/* Honeypot field (hidden) */}
-        <div className="hidden">
-          <label className="block text-sm">Website</label>
-          <input
-            value={hp}
-            onChange={(e) => setHp(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
-            placeholder="Leave this empty"
-          />
-        </div>
+        <form
+          onSubmit={onSubmit}
+          className="rise panel grid gap-5 p-5 sm:p-8"
+          style={{ '--i': 1 } as React.CSSProperties}
+        >
+          {/* Honeypot field (hidden) */}
+          <div className="hidden" aria-hidden>
+            <label htmlFor="website">Website</label>
+            <input
+              id="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={hp}
+              onChange={(e) => setHp(e.target.value)}
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm">Name *</label>
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
-            placeholder="Your name"
-          />
-        </div>
+          <div>
+            <label htmlFor="name" className="text-sm font-medium">
+              Name
+            </label>
+            <input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="field"
+              autoComplete="name"
+              required
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm">Email *</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
-            placeholder="you@email.com"
-          />
-        </div>
+          <div>
+            <label htmlFor="email" className="text-sm font-medium">
+              Email
+            </label>
+            <input
+              id="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="field"
+              type="email"
+              autoComplete="email"
+              required
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm">Subject</label>
-          <input
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
-            placeholder="Optional"
-          />
-        </div>
+          <div>
+            <label htmlFor="subject" className="text-sm font-medium">
+              Subject (optional)
+            </label>
+            <input
+              id="subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="field"
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm">Message *</label>
-          <textarea
-            required
-            rows={6}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            className="mt-1 w-full resize-y rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
-            placeholder="How can I help?"
-          />
-        </div>
+          <div>
+            <label htmlFor="message" className="text-sm font-medium">
+              Message
+            </label>
+            <textarea
+              id="message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="field resize-y"
+              rows={6}
+              required
+            />
+          </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={!canSend}
-            className={clsx(
-              'rounded-md px-4 py-2 text-sm font-medium transition-colors',
-              canSend
-                ? 'bg-accent text-white hover:bg-accent/90 dark:decoration-accent/60 dark:text-black dark:hover:decoration-accent/80'
-                : 'bg-neutral-300 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500 cursor-not-allowed',
-            )}
-          >
-            {sending ? 'Sending…' : 'Send'}
-          </button>
-          {ok && (
-            <span className="text-green-600 dark:text-green-400 text-sm">Sent! Thank you.</span>
-          )}
-          {ok === false && <span className="text-red-600 dark:text-red-400 text-sm">{error}</span>}
-        </div>
-      </form>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" disabled={sending} className="button">
+              {sending ? 'Sending…' : 'Send'}
+            </button>
+            <p role="status" className="text-sm">
+              {ok && 'Message sent. Thank you!'}
+              {ok === false && (
+                <span className="text-red-700 dark:text-red-400">
+                  Your message wasn’t sent. Your text is still here, so please try again.
+                </span>
+              )}
+            </p>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }
