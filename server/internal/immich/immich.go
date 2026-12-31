@@ -1,11 +1,13 @@
 package immich
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/ShinysArc/photography-portfolio/server/internal/config"
@@ -42,6 +44,7 @@ type albumResp struct {
 	ID         string          `json:"id"`
 	AlbumName  string          `json:"albumName"`
 	AssetCount int             `json:"assetCount"`
+	Order      string          `json:"order"`
 	Assets     json.RawMessage `json:"assets"`
 }
 
@@ -52,8 +55,26 @@ type AlbumMeta struct {
 }
 
 func getJSON[T any](ctx context.Context, cfg config.Config, url string, v *T) error {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	return doJSON(ctx, cfg, http.MethodGet, url, nil, v)
+}
+
+func doJSON[T any](ctx context.Context, cfg config.Config, method, url string, body any, v *T) error {
+	var payload io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		payload = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, payload)
+	if err != nil {
+		return err
+	}
 	req.Header.Set("Accept", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	req.Header.Set("x-api-key", cfg.ImmichAPIKey)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -119,8 +140,56 @@ func GetAlbumMetaAndIDs(ctx context.Context, cfg config.Config) (AlbumMeta, []st
 	if err != nil {
 		return AlbumMeta{}, nil, err
 	}
+	if len(ids) == 0 {
+		// Immich 3 no longer lists an album's assets in the album itself.
+		if ids, err = searchAlbumAssets(ctx, cfg, out.Order); err != nil {
+			return AlbumMeta{}, nil, err
+		}
+	}
+	if len(ids) == 0 && out.AssetCount > 0 {
+		// Treating this as an empty album would delete every photo already downloaded.
+		return AlbumMeta{}, nil, fmt.Errorf("album %s has %d assets but Immich listed none", out.ID, out.AssetCount)
+	}
 	meta := AlbumMeta{ID: out.ID, AlbumName: out.AlbumName, AssetCount: out.AssetCount}
 	return meta, ids, nil
+}
+
+// searchAlbumAssets lists the album's asset IDs, page by page, in the album's own order.
+func searchAlbumAssets(ctx context.Context, cfg config.Config, order string) ([]string, error) {
+	if order == "" {
+		order = "desc"
+	}
+	ids := []string{}
+	for page := 1; ; {
+		var out struct {
+			Assets struct {
+				Items []struct {
+					ID string `json:"id"`
+				} `json:"items"`
+				NextPage *string `json:"nextPage"`
+			} `json:"assets"`
+		}
+		query := map[string]any{
+			"albumIds": []string{cfg.ImmichAlbumID},
+			"order":    order,
+			"page":     page,
+			"size":     1000,
+		}
+		if err := doJSON(ctx, cfg, http.MethodPost, cfg.ImmichURL+"/api/search/metadata", query, &out); err != nil {
+			return nil, err
+		}
+		for _, it := range out.Assets.Items {
+			ids = append(ids, it.ID)
+		}
+		if out.Assets.NextPage == nil {
+			return ids, nil
+		}
+		next, err := strconv.Atoi(*out.Assets.NextPage)
+		if err != nil || next <= page {
+			return nil, fmt.Errorf("immich search: unexpected next page %q", *out.Assets.NextPage)
+		}
+		page = next
+	}
 }
 
 func GetAsset(ctx context.Context, cfg config.Config, id string) (Asset, error) {
