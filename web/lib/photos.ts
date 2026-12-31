@@ -1,6 +1,7 @@
 import { getImageProps } from 'next/image';
 import { thumbHashToApproximateAspectRatio, thumbHashToRGBA } from 'thumbhash';
 
+import { dictionaries, translateTag, type Lang } from './i18n';
 import { base64ToBytes } from './thumbhash';
 
 export type Tag = { id: string; name?: string | null; value?: string | null };
@@ -32,7 +33,8 @@ export type Cache = {
   items: Item[];
 };
 
-export const tagLabel = (t: Tag) => (t.name || t.value || 'tag').toString();
+export const tagLabel = (t: Tag, lang: Lang) =>
+  translateTag((t.name || t.value || 'tag').toString(), lang);
 
 /** Full-size preview. The version changes with the picture, which lets browsers keep it for good. */
 export function photoSrc(it: Item): string {
@@ -62,8 +64,10 @@ export function thumbProps(it: Item) {
 }
 
 /** Text alternative built from what we know: the tags, else a generic label. */
-export const photoAlt = (it: Item) =>
-  it.tags?.length ? `Photo: ${it.tags.map(tagLabel).join(', ')}` : 'Photo';
+export function photoAlt(it: Item, lang: Lang): string {
+  const { photo, photoOf } = dictionaries[lang].gallery;
+  return it.tags?.length ? photoOf(it.tags.map((t) => tagLabel(t, lang)).join(', ')) : photo;
+}
 
 /**
  * Width / height as displayed. EXIF dimensions can be the sensor's, before rotation, so a portrait

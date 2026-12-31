@@ -2,6 +2,8 @@
 
 import clsx from 'clsx';
 
+import { useI18n } from './I18n';
+
 export type TagOption = { id: string; label: string; count: number };
 
 export function TagFilter({
@@ -15,6 +17,8 @@ export function TagFilter({
   active: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const { t: text } = useI18n();
+
   const toggle = (id: string) =>
     onChange(active.includes(id) ? active.filter((x) => x !== id) : [...active, id]);
 
@@ -38,10 +42,10 @@ export function TagFilter({
   return (
     <div
       role="group"
-      aria-label="Filter by tag"
+      aria-label={text.gallery.filter}
       className="-mx-4 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
     >
-      {chip('All', total, active.length === 0, () => onChange([]))}
+      {chip(text.gallery.all, total, active.length === 0, () => onChange([]))}
       {tags.map((t) => chip(t.label, t.count, active.includes(t.id), () => toggle(t.id)))}
     </div>
   );

@@ -3,14 +3,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarDays, Camera, CircleDot, Focus, Gauge, Timer } from 'lucide-react';
 
+import { type Lang } from '@/lib/i18n';
 import { photoTint, tagLabel, type Exif, type Item } from '@/lib/photos';
 
 import ApertureIcon from './ApertureIcon';
+import { useI18n } from './I18n';
 
-function takenOn(e: Exif): string {
+function takenOn(e: Exif, lang: Lang): string {
   const d = e.dateTimeOriginal ? new Date(e.dateTimeOriginal) : null;
   if (!d || Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 }
 
 /** A value that rolls over when the photo changes. */
@@ -33,33 +39,34 @@ function Rolling({ value }: { value: string }) {
 }
 
 export default function ExifCard({ item }: { item: Item }) {
+  const { lang, t: text } = useI18n();
   const { exif } = item;
   const tint = photoTint(item);
   const icon = 'h-5 w-5 shrink-0 text-[hsl(var(--tint)_78%)] transition-colors duration-700';
 
   const settings = [
     exif.focalLength && {
-      label: 'Focal length',
+      label: text.exif.focal,
       value: `${exif.focalLength} mm`,
       icon: <Focus className={icon} />,
     },
     exif.fNumber && {
-      label: 'Aperture',
+      label: text.exif.aperture,
       value: `f/${exif.fNumber}`,
       icon: <ApertureIcon f={exif.fNumber} className={icon} />,
     },
     exif.exposureTime && {
-      label: 'Shutter',
+      label: text.exif.shutter,
       value: `${exif.exposureTime} s`,
       icon: <Timer className={icon} />,
     },
-    exif.iso && { label: 'ISO', value: `${exif.iso}`, icon: <Gauge className={icon} /> },
+    exif.iso && { label: text.exif.iso, value: `${exif.iso}`, icon: <Gauge className={icon} /> },
   ].filter((s) => !!s);
 
   const details = [
-    { label: 'Camera', value: exif.model, icon: <Camera className={icon} /> },
-    { label: 'Taken', value: takenOn(exif), icon: <CalendarDays className={icon} /> },
-    { label: 'Lens', value: exif.lensModel, icon: <CircleDot className={icon} /> },
+    { label: text.exif.camera, value: exif.model, icon: <Camera className={icon} /> },
+    { label: text.exif.taken, value: takenOn(exif, lang), icon: <CalendarDays className={icon} /> },
+    { label: text.exif.lens, value: exif.lensModel, icon: <CircleDot className={icon} /> },
   ].filter((d) => d.value);
 
   const tags = item.tags || [];
@@ -105,20 +112,20 @@ export default function ExifCard({ item }: { item: Item }) {
       )}
 
       {tags.length > 0 && (
-        <ul aria-label="Tags" className="mt-3.5 flex flex-wrap gap-2 md:mt-5">
+        <ul aria-label={text.exif.tags} className="mt-3.5 flex flex-wrap gap-2 md:mt-5">
           {tags.map((t) => (
             <li
               key={t.id}
               className="rounded-full bg-[hsl(var(--tint)_78%/0.2)] px-3 py-1 text-sm transition-colors duration-700"
             >
-              {tagLabel(t)}
+              {tagLabel(t, lang)}
             </li>
           ))}
         </ul>
       )}
 
       {!settings.length && !details.length && !tags.length && (
-        <p className="text-sm text-white/80">No details recorded for this photo.</p>
+        <p className="text-sm text-white/80">{text.exif.none}</p>
       )}
     </div>
   );

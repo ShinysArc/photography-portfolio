@@ -14,6 +14,8 @@ import {
 } from '@/lib/photos';
 import { thumbhashToDataURL } from '@/lib/thumbhash';
 
+import { useI18n } from './I18n';
+
 import type { Item, Placed } from '@/lib/photos';
 
 const GAP = 8;
@@ -58,6 +60,7 @@ function Tile({
   onOpen: (item: Item) => void;
   onRatio: (id: string, ratio: number) => void;
 }) {
+  const { lang } = useI18n();
   const [loaded, setLoaded] = useState(() => seen.has(item.id));
   const img = useRef<HTMLImageElement>(null);
   const blur = useMemo(
@@ -111,7 +114,7 @@ function Tile({
           sizes={thumb.sizes}
           srcSet={thumb.srcSet}
           src={thumb.src}
-          alt={photoAlt(item)}
+          alt={photoAlt(item, lang)}
           loading={eager ? 'eager' : 'lazy'}
           decoding={loaded ? 'sync' : 'async'}
           onLoad={onLoad}

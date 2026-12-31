@@ -3,15 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useI18n } from '@/components/I18n';
 import Lightbox from '@/components/Lightbox';
 import PhotoGrid from '@/components/PhotoGrid';
 import { TagFilter, type TagOption } from '@/components/TagFilter';
+import { localePath } from '@/lib/i18n';
 import { tagLabel, type Cache, type Item } from '@/lib/photos';
 
 const photoInUrl = () => new URLSearchParams(window.location.search).get('photo');
 
 export default function Gallery({ album }: { album: Cache | null }) {
   const router = useRouter();
+  const { lang, t: text } = useI18n();
+  const home = localePath(lang, '/');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTags, setActiveTags] = useState<string[]>([]);
   // True when opening the photo added a history entry, so closing can step back over it.
@@ -42,26 +46,32 @@ export default function Gallery({ album }: { album: Cache | null }) {
     }
   }, [selectedId]);
 
-  const open = useCallback((it: Item) => {
-    window.history.pushState(null, '', `/?photo=${encodeURIComponent(it.id)}`);
-    pushed.current = true;
-    setSelectedId(it.id);
-  }, []);
+  const open = useCallback(
+    (it: Item) => {
+      window.history.pushState(null, '', `${home}?photo=${encodeURIComponent(it.id)}`);
+      pushed.current = true;
+      setSelectedId(it.id);
+    },
+    [home],
+  );
 
-  const navigate = useCallback((it: Item) => {
-    window.history.replaceState(null, '', `/?photo=${encodeURIComponent(it.id)}`);
-    setSelectedId(it.id);
-  }, []);
+  const navigate = useCallback(
+    (it: Item) => {
+      window.history.replaceState(null, '', `${home}?photo=${encodeURIComponent(it.id)}`);
+      setSelectedId(it.id);
+    },
+    [home],
+  );
 
   const close = useCallback(() => {
     if (pushed.current) {
       pushed.current = false;
       window.history.back();
     } else {
-      window.history.replaceState(null, '', '/');
+      window.history.replaceState(null, '', home);
       setSelectedId(null);
     }
-  }, []);
+  }, [home]);
 
   const photos = useMemo(() => (album?.items || []).filter((it) => !!it.previewPath), [album]);
 
@@ -71,14 +81,14 @@ export default function Gallery({ album }: { album: Cache | null }) {
       it.tags?.forEach((t) => {
         const seen = byId.get(t.id);
         if (seen) seen.count += 1;
-        else byId.set(t.id, { id: t.id, label: tagLabel(t), count: 1 });
+        else byId.set(t.id, { id: t.id, label: tagLabel(t, lang), count: 1 });
       }),
     );
     // most used first, then A→Z
     return Array.from(byId.values()).sort(
-      (a, b) => b.count - a.count || a.label.localeCompare(b.label),
+      (a, b) => b.count - a.count || a.label.localeCompare(b.label, lang),
     );
-  }, [photos]);
+  }, [photos, lang]);
 
   const filtered = useMemo(
     () =>
@@ -90,17 +100,17 @@ export default function Gallery({ album }: { album: Cache | null }) {
 
   return (
     <div className="px-4 pt-5 sm:px-6 sm:pt-8">
-      <h1 className="sr-only">Photo gallery</h1>
+      <h1 className="sr-only">{text.gallery.title}</h1>
 
       {!album && (
         <div className="py-16" role="alert">
-          <p className="mb-4 text-lg">The photos couldn’t be loaded.</p>
+          <p className="mb-4 text-lg">{text.gallery.failed}</p>
           <button className="button" onClick={() => router.refresh()}>
-            Try again
+            {text.gallery.retry}
           </button>
         </div>
       )}
-      {album && photos.length === 0 && <p className="py-16 text-lg">No photos here yet.</p>}
+      {album && photos.length === 0 && <p className="py-16 text-lg">{text.gallery.empty}</p>}
 
       {photos.length > 0 && (
         <>

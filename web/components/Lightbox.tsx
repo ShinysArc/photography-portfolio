@@ -17,6 +17,7 @@ import { aspectRatio, photoAlt, photoSrc, thumbProps, type Item } from '@/lib/ph
 import { thumbhashToDataURL } from '@/lib/thumbhash';
 
 import ExifCard from './ExifCard';
+import { useI18n } from './I18n';
 
 const SPRING = { type: 'spring', stiffness: 260, damping: 30 } as const;
 const GLIDE = { type: 'spring', stiffness: 300, damping: 36, restDelta: 0.5 } as const;
@@ -54,6 +55,7 @@ function Slide({
   hidden: boolean;
   onTap: () => void;
 }) {
+  const { lang } = useI18n();
   const img = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [real, setReal] = useState<number | null>(null);
@@ -127,7 +129,7 @@ function Slide({
         <img
           ref={img}
           src={photoSrc(item)}
-          alt={photoAlt(item)}
+          alt={photoAlt(item, lang)}
           draggable={false}
           onLoad={onLoad}
           className={`relative h-full w-full object-cover transition-opacity duration-300 ${
@@ -150,6 +152,7 @@ function Viewer({
   onNavigate: (item: Item) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [present, remove] = usePresence();
   const reduced = useReducedMotion();
   const dialog = useRef<HTMLDivElement>(null);
@@ -346,7 +349,7 @@ function Viewer({
       ref={dialog}
       role="dialog"
       aria-modal="true"
-      aria-label="Photo viewer"
+      aria-label={t.viewer.label}
       tabIndex={-1}
       className={`fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden text-white !outline-none ${
         present ? '' : 'pointer-events-none'
@@ -383,13 +386,13 @@ function Viewer({
         animate={present ? { opacity: 1, y: 0 } : { opacity: 0, y: -20 }}
       >
         <p className="mr-auto text-[0.95rem] tabular-nums text-white/85" aria-live="polite">
-          {index + 1} of {items.length}
+          {t.viewer.position(index + 1, items.length)}
         </p>
         <button
           className={BUTTON}
           disabled={!prev}
           onClick={() => go(prev)}
-          aria-label="Previous photo"
+          aria-label={t.viewer.previous}
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
@@ -397,19 +400,19 @@ function Viewer({
           className={BUTTON}
           disabled={!next}
           onClick={() => go(next)}
-          aria-label="Next photo"
+          aria-label={t.viewer.next}
         >
           <ChevronRight className="h-6 w-6" />
         </button>
         <button
           className={`${BUTTON} ${showInfo ? '!bg-white/90 !text-[#071318]' : ''}`}
           onClick={toggleInfo}
-          aria-label="Photo details"
+          aria-label={t.viewer.details}
           aria-pressed={showInfo}
         >
           <Info className="h-5 w-5" />
         </button>
-        <button className={BUTTON} onClick={onClose} aria-label="Close">
+        <button className={BUTTON} onClick={onClose} aria-label={t.viewer.close}>
           <X className="h-6 w-6" />
         </button>
       </motion.div>
@@ -454,7 +457,7 @@ function Viewer({
           {showInfo && (
             <motion.aside
               key="info"
-              aria-label="Photo details"
+              aria-label={t.viewer.details}
               className="mx-4 shrink-0 md:mx-0 md:w-80"
               initial={{ opacity: 0, y: 60, scale: 0.94 }}
               animate={
