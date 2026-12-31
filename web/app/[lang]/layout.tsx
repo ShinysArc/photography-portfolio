@@ -44,15 +44,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     authors: [{ name: 'Stéphane Gelibert', url: 'https://photo.stephanegelibert.com' }],
     robots: { index: true, follow: true },
 
+    // ?v= makes browsers, which hold on to these for long, notice a new drawing.
     icons: {
       icon: [
-        { url: '/favicon.ico', sizes: 'any' },
-        { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
-        { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+        { url: '/favicon.ico?v=2', sizes: '32x32' },
+        { url: '/icon.svg?v=2', type: 'image/svg+xml' },
       ],
-      apple: [{ url: '/apple-touch-icon.png' }],
-      shortcut: ['/favicon.ico'],
-      other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#000000' }],
+      apple: [{ url: '/apple-touch-icon.png?v=2' }],
+      other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg?v=2', color: '#1b7787' }],
     },
 
     openGraph: {
@@ -71,7 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: ['/og.jpg'],
     },
 
-    manifest: '/site.webmanifest',
+    manifest: '/site.webmanifest?v=2',
   };
 }
 
