@@ -3,8 +3,8 @@ import path from 'node:path';
 
 import type { Cache } from './photos';
 
-/** The volume the Go server writes to. */
-export const PHOTOS_DIR = path.join(process.cwd(), 'public', 'photos');
+/** Where the Go server writes the album: its data folder, or by default the volume mounted here. */
+export const PHOTOS_DIR = process.env.PHOTOS_DIR || path.join(process.cwd(), 'public', 'photos');
 
 let last: { mtime: number; album: Cache } | null = null;
 

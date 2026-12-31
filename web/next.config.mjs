@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Self-contained output for the Nix package; Docker uses `next start`, which doesn't support it.
+  output: process.env.NEXT_STANDALONE ? 'standalone' : undefined,
   images: {
     // Few sizes, so each photo is only resized a handful of times.
     imageSizes: [256, 384],
