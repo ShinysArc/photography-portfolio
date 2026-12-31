@@ -1,0 +1,89 @@
+import '../globals.css';
+
+import { LangProvider } from '@/components/I18n';
+import Navbar from '@/components/Navbar';
+import SiteFooter from '@/components/SiteFooter';
+import { dictionaries, LANGS, type Lang } from '@/lib/i18n';
+
+import Providers from '../providers';
+
+import type { Metadata, Viewport } from 'next';
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#dfedf0' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a1c24' },
+  ],
+};
+
+export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
+
+export function generateMetadata({ params: { lang } }: { params: { lang: Lang } }): Metadata {
+  const { site } = dictionaries[lang];
+  return {
+    metadataBase: new URL('https://photo.stephanegelibert.com'),
+    title: {
+      default: site.title,
+      template: '%s · Stéphane Gelibert',
+    },
+    description: site.description,
+    applicationName: 'Photo Portfolio',
+    authors: [{ name: 'Stéphane Gelibert', url: 'https://photo.stephanegelibert.com' }],
+    robots: { index: true, follow: true },
+
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+        { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png' }],
+      shortcut: ['/favicon.ico'],
+      other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#000000' }],
+    },
+
+    openGraph: {
+      type: 'website',
+      locale: lang === 'fr' ? 'fr_FR' : 'en_US',
+      siteName: 'Stéphane Gelibert',
+      title: site.title,
+      description: site.tagline,
+      images: [{ url: '/og.jpg', width: 1200, height: 630, alt: site.preview }],
+    },
+
+    twitter: {
+      card: 'summary_large_image',
+      title: site.title,
+      description: site.tagline,
+      images: ['/og.jpg'],
+    },
+
+    manifest: '/site.webmanifest',
+  };
+}
+
+export default function RootLayout({
+  children,
+  params: { lang },
+}: {
+  children: React.ReactNode;
+  params: { lang: Lang };
+}) {
+  return (
+    <html lang={lang} suppressHydrationWarning>
+      <body className="flex min-h-screen flex-col">
+        <LangProvider lang={lang}>
+          <Providers>
+            <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+              <div className="glow glow-a" />
+              <div className="glow glow-b" />
+            </div>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </Providers>
+        </LangProvider>
+      </body>
+    </html>
+  );
+}
