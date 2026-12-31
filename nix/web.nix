@@ -37,7 +37,7 @@ buildNpmPackage {
   nodejs = nodejs_22;
 
   # Update after changing package-lock.json, same procedure as vendorHash in server.nix.
-  npmDepsHash = "sha256-c6vSSFcVGBTcy/3jGNmSzPnO0lBt/taPutGFLqacu90=";
+  npmDepsHash = "sha256-E/UufOnbBoSKVVNzR9eK5y2E40RNx29ZaPtgWVm6Ruk=";
 
   nativeBuildInputs = [
     autoPatchelfHook
