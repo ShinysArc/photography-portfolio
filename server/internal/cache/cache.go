@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,12 +15,12 @@ import (
 )
 
 type Item struct {
-	ID                 string       `json:"id"`
-	OriginalFileName   *string      `json:"originalFileName,omitempty"`
-	Exif               immich.Exif  `json:"exif"`
-	Tags               []immich.Tag `json:"tags"`
-	PreviewPath        string       `json:"previewPath,omitempty"` // "preview/<id>.jpg"
-	ThumbHash          string       `json:"thumbHash,omitempty"`   // base64, not data URL
+	ID               string       `json:"id"`
+	OriginalFileName *string      `json:"originalFileName,omitempty"`
+	Exif             immich.Exif  `json:"exif"`
+	Tags             []immich.Tag `json:"tags"`
+	PreviewPath      string       `json:"previewPath,omitempty"` // "preview/<id>.jpg"
+	ThumbHash        string       `json:"thumbHash,omitempty"`   // base64, not data URL
 }
 
 type File struct {
@@ -39,7 +40,17 @@ func EnsureDir(cfg config.Config) error {
 	return os.MkdirAll(cfg.DataDir, 0o755)
 }
 
+// ErrRunning means a refresh is already in progress.
+var ErrRunning = errors.New("a refresh is already running")
+
+var running sync.Mutex
+
 func Refresh(ctx context.Context, cfg config.Config) (File, error) {
+	if !running.TryLock() {
+		return File{}, ErrRunning
+	}
+	defer running.Unlock()
+
 	meta, ids, err := immich.GetAlbumMetaAndIDs(ctx, cfg)
 	if err != nil {
 		return File{}, err
@@ -137,7 +148,12 @@ func Refresh(ctx context.Context, cfg config.Config) (File, error) {
 		return File{}, err
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
-	if err := os.WriteFile(filepath.Join(cfg.DataDir, "cache.json"), b, 0o644); err != nil {
+	// Swapped in whole, so the website never reads half a file.
+	tmp := path(cfg) + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return File{}, err
+	}
+	if err := os.Rename(tmp, path(cfg)); err != nil {
 		return File{}, err
 	}
 

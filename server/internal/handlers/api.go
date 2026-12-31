@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -53,6 +54,10 @@ func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 		ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
 		data, err := cache.Refresh(ctx, cfg)
+		if errors.Is(err, cache.ErrRunning) {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
 		if err != nil {
 			http.Error(w, "refresh failed: "+err.Error(), 500)
 			return
