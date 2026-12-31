@@ -1,6 +1,6 @@
 import { thumbHashToRGBA } from 'thumbhash';
 
-function base64ToBytes(b64: string): Uint8Array {
+export function base64ToBytes(b64: string): Uint8Array {
   // Trim whitespace/newlines and normalize URL-safe base64 (-,_ -> +,/)
   let s = b64.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
   // Add padding if needed
