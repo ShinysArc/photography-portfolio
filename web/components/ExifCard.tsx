@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarDays, Camera, CircleDot, Focus, Gauge, Timer } from 'lucide-react';
+import { memo } from 'react';
 
 import { type Lang } from '@/lib/i18n';
 import { photoTint, tagLabel, type Exif, type Item } from '@/lib/photos';
@@ -38,7 +39,7 @@ function Rolling({ value }: { value: string }) {
   );
 }
 
-export default function ExifCard({ item }: { item: Item }) {
+function ExifCard({ item }: { item: Item }) {
   const { lang, t: text } = useI18n();
   const { exif } = item;
   const tint = photoTint(item);
@@ -130,3 +131,5 @@ export default function ExifCard({ item }: { item: Item }) {
     </div>
   );
 }
+
+export default memo(ExifCard);

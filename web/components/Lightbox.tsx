@@ -10,7 +10,17 @@ import {
   useTransform,
 } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Info, X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { aspectRatio, photoAlt, photoSrc, thumbProps, type Item } from '@/lib/photos';
@@ -20,8 +30,11 @@ import ExifCard from './ExifCard';
 import { useI18n } from './I18n';
 
 const SPRING = { type: 'spring', stiffness: 480, damping: 40 } as const;
-const GLIDE = { type: 'spring', stiffness: 520, damping: 46, restDelta: 0.5 } as const;
-const CLOSE_MS = 230;
+// Movements run as native animations: the browser plays those apart from the page's own work, so they
+// stay smooth while it is busy, for instance decoding the next photo.
+const OPEN = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+const CLOSE = { duration: 200, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'forwards' } as const;
+const GLIDE = { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const SLIDE_GAP = 24; // px between photos in the carousel
 const AHEAD = 2; // photos kept ready on each side
 const FLICK = 200; // px/s that turns the page however short the swipe
@@ -31,12 +44,12 @@ const BUTTON =
   'flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition duration-200 hover:bg-white/30 active:scale-90 disabled:pointer-events-none disabled:opacity-30';
 
 type Size = { width: number; height: number };
-type Pose = { x: number; y: number; scale: number; opacity: number };
 
-const AT_REST: Pose = { x: 0, y: 0, scale: 1, opacity: 1 };
+/** How far a running glide still has the carousel from its place. */
+const glideOffset = (el: HTMLElement) => parseFloat(getComputedStyle(el).translate) || 0;
 
 /** One photo of the carousel, fitted and centred in its slot. */
-function Slide({
+const Slide = memo(function Slide({
   item,
   stage,
   size,
@@ -44,7 +57,10 @@ function Slide({
   opening,
   closing,
   hidden,
+  reduced,
   onTap,
+  onOpened,
+  onClosed,
 }: {
   item: Item;
   stage: React.RefObject<HTMLDivElement>;
@@ -53,9 +69,13 @@ function Slide({
   opening: boolean;
   closing: boolean;
   hidden: boolean;
+  reduced: boolean;
   onTap: () => void;
+  onOpened: () => void;
+  onClosed: () => void;
 }) {
   const { lang } = useI18n();
+  const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [real, setReal] = useState<number | null>(null);
@@ -85,18 +105,43 @@ function Slide({
   const height = width / ratio;
   const box = { left: (size.width - width) / 2, top: (size.height - height) / 2, width, height };
 
-  /** The pose that lays the photo exactly over its tile in the gallery. */
-  const overTile = (): Pose => {
+  /** The transform that lays the photo exactly over its tile in the gallery. */
+  const overTile = (): Keyframe => {
     const tile = document.getElementById(`photo-${item.id}`)?.getBoundingClientRect();
     const at = stage.current?.getBoundingClientRect();
-    if (!tile || !at) return { x: 0, y: 0, scale: 0.9, opacity: 0 };
-    return {
-      x: tile.left - at.left - box.left,
-      y: tile.top - at.top - box.top,
-      scale: tile.width / width,
-      opacity: 1,
-    };
+    if (!tile || !at) return { transform: 'scale(0.96)', opacity: 0 };
+    const [x, y] = [tile.left - at.left - box.left, tile.top - at.top - box.top];
+    return { transform: `translate(${x}px, ${y}px) scale(${tile.width / width})`, opacity: 1 };
   };
+
+  // Grow out of the tile, and back into it. What comes next waits for the actual end.
+  const flight = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el || !opening) return;
+    if (reduced) {
+      onOpened();
+      return;
+    }
+    flight.current = el.animate([overTile(), { transform: 'none', opacity: 1 }], OPEN);
+    flight.current.onfinish = onOpened;
+    // Only once, when it appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el || !closing) return;
+    if (reduced) {
+      setTimeout(onClosed); // AnimatePresence has to see the photo leaving first
+      return;
+    }
+    const { transform, opacity } = getComputedStyle(el); // may still be on its way in
+    const to = overTile();
+    flight.current?.cancel();
+    flight.current = el.animate([{ transform, opacity }, to], CLOSE);
+    flight.current.onfinish = onClosed;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing]);
 
   return (
     <div
@@ -104,17 +149,10 @@ function Slide({
       style={{ left, visibility: hidden ? 'hidden' : undefined }}
       aria-hidden={hidden || undefined}
     >
-      <motion.div
-        className="pointer-events-auto absolute overflow-hidden bg-cover shadow-2xl shadow-black/40 transition-[left,top,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none md:rounded-md"
-        style={{
-          ...box,
-          originX: 0,
-          originY: 0,
-          backgroundImage: blur ? `url(${blur})` : undefined,
-        }}
-        initial={opening ? overTile() : false}
-        animate={closing ? overTile() : AT_REST}
-        transition={closing ? { duration: CLOSE_MS / 1000, ease: [0.3, 0, 0.1, 1] } : SPRING}
+      <div
+        ref={frame}
+        className="pointer-events-auto absolute origin-top-left overflow-hidden bg-cover shadow-2xl shadow-black/40 transition-[left,top,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none md:rounded-md"
+        style={{ ...box, backgroundImage: blur ? `url(${blur})` : undefined }}
         onClick={onTap}
       >
         {/* The gallery's version is already here: show it until the full-size one arrives. */}
@@ -136,10 +174,10 @@ function Slide({
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
-      </motion.div>
+      </div>
     </div>
   );
-}
+});
 
 function Viewer({
   items,
@@ -154,7 +192,7 @@ function Viewer({
 }) {
   const { t } = useI18n();
   const [present, remove] = usePresence();
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() ?? false;
   const dialog = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size | null>(null);
@@ -163,7 +201,9 @@ function Viewer({
   const [openedId] = useState(items[index].id);
   // Neighbours stay out of sight while the photo flies out of, or back to, the gallery.
   const [opened, setOpened] = useState(false);
+  const [started, setStarted] = useState(false);
 
+  const track = useRef<HTMLDivElement>(null);
   const trackX = useMotionValue(0);
   const pullY = useMotionValue(0);
   const backdrop = useTransform(pullY, [0, 320], [1, 0.35]);
@@ -180,6 +220,7 @@ function Viewer({
   const next = items[index + 1];
   const step = (size?.width ?? 0) + SLIDE_GAP;
   const rest = -index * step;
+  const ahead = started ? AHEAD : 0;
 
   const go = useCallback(
     (to: Item | undefined) => {
@@ -190,10 +231,28 @@ function Viewer({
     [onNavigate],
   );
 
+  /** Where the carousel is on screen, counting a glide in progress. */
+  const position = useCallback(
+    () => trackX.get() + (track.current ? glideOffset(track.current) : 0),
+    [trackX],
+  );
+
+  const moveTo = useCallback(
+    (x: number) => {
+      track.current?.getAnimations().forEach((a) => a.cancel());
+      trackX.set(x);
+    },
+    [trackX],
+  );
+
+  /** Put the carousel in its place, and glide there from where it was. */
   const settle = useCallback(() => {
-    if (reduced) trackX.set(rest);
-    else animate(trackX, rest, GLIDE); // carries on at the speed of the finger
-  }, [reduced, rest, trackX]);
+    const from = position() - rest;
+    moveTo(rest);
+    if (!reduced && Math.abs(from) > 0.5) {
+      track.current?.animate({ translate: [`${from}px`, '0px'] }, GLIDE);
+    }
+  }, [position, moveTo, rest, reduced]);
 
   // Glide when the photo changes, but jump when it is the screen that changed size.
   const laidOut = useRef(0);
@@ -203,10 +262,9 @@ function Viewer({
       settle();
     } else {
       laidOut.current = step;
-      trackX.stop();
-      trackX.set(rest);
+      moveTo(rest);
     }
-  }, [size, step, rest, settle, trackX]);
+  }, [size, step, rest, settle, moveTo]);
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -218,27 +276,35 @@ function Viewer({
     return () => ro.disconnect();
   }, []);
 
+  // Everything the opening doesn't need waits until it is under way, so that it starts at once:
+  // touching the page's own styles, focus, and the neighbouring photos.
   useEffect(() => {
     const root = document.documentElement;
     const { overflow, backgroundColor } = root.style;
-    root.style.overflow = 'hidden';
-    // globals.css reserves a scrollbar gutter, which shows the root background: match the viewer.
-    root.style.backgroundColor = '#071318';
-    dialog.current?.focus();
-    const t = setTimeout(() => setOpened(true), 350);
+    let later: ReturnType<typeof setTimeout>;
+    const frame = requestAnimationFrame(() => {
+      later = setTimeout(() => {
+        root.style.overflow = 'hidden';
+        // globals.css reserves a scrollbar gutter, which shows the root background: match the viewer.
+        root.style.backgroundColor = '#071318';
+        dialog.current?.focus();
+        startTransition(() => setStarted(true));
+      });
+    });
     return () => {
-      clearTimeout(t);
+      cancelAnimationFrame(frame);
+      clearTimeout(later);
       root.style.overflow = overflow;
       root.style.backgroundColor = backgroundColor;
     };
   }, []);
 
   useEffect(() => {
-    if (present) return;
-    animate(pullY, 0, { duration: CLOSE_MS / 1000 });
-    const t = setTimeout(remove, CLOSE_MS);
-    return () => clearTimeout(t);
-  }, [present, remove, pullY]);
+    if (!present) animate(pullY, 0, { duration: CLOSE.duration / 1000 });
+  }, [present, pullY]);
+
+  const onOpened = useCallback(() => setOpened(true), []);
+  const onClosed = useCallback(() => remove?.(), [remove]);
 
   // While the page is pinch-zoomed, fingers pan the photo instead of turning the page.
   useEffect(() => {
@@ -277,7 +343,7 @@ function Viewer({
       settle();
       return;
     }
-    trackX.stop(); // catch the carousel mid-glide
+    moveTo(position()); // catch the carousel mid-glide
     const { clientX: x, clientY: y } = e.touches[0];
     touch.current = { x, y, from: trackX.get(), axis: null, trail: [{ x, y, at: e.timeStamp }] };
   };
@@ -336,10 +402,9 @@ function Viewer({
     settle();
   };
 
-  const blur = useMemo(
-    () => (item.thumbHash ? thumbhashToDataURL(item.thumbHash) : null),
-    [item.thumbHash],
-  );
+  // The surroundings follow the photo a moment later rather than hold it up.
+  const settled = useDeferredValue(item);
+  const blur = settled.thumbHash ? thumbhashToDataURL(settled.thumbHash) : null;
 
   const toggleInfo = useCallback(() => setShowInfo((v) => !v), []);
   const showNeighbours = opened && present;
@@ -366,7 +431,7 @@ function Viewer({
           <AnimatePresence>
             {blur && (
               <motion.div
-                key={item.id}
+                key={settled.id}
                 className="absolute -inset-[20%] bg-[length:100%_100%]"
                 style={{ backgroundImage: `url(${blur})` }}
                 initial={{ opacity: 0 }}
@@ -382,8 +447,12 @@ function Viewer({
 
       <motion.div
         className="relative z-10 flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-6 sm:pt-4"
-        initial={{ opacity: 0, y: -20 }}
-        animate={present ? { opacity: 1, y: 0 } : { opacity: 0, y: -20 }}
+        initial={{ opacity: 0, transform: 'translateY(-20px)' }}
+        animate={
+          present
+            ? { opacity: 1, transform: 'translateY(0px)' }
+            : { opacity: 0, transform: 'translateY(-20px)' }
+        }
       >
         <p className="mr-auto text-[0.95rem] tabular-nums text-white/85" aria-live="polite">
           {t.viewer.position(index + 1, items.length)}
@@ -430,11 +499,12 @@ function Viewer({
           onTouchCancel={onTouchCancel}
         >
           <motion.div
+            ref={track}
             className="pointer-events-none absolute inset-0 will-change-transform"
             style={{ x: trackX, y: pullY }}
           >
             {size &&
-              items.slice(Math.max(0, index - AHEAD), index + AHEAD + 1).map((it) => {
+              items.slice(Math.max(0, index - ahead), index + ahead + 1).map((it) => {
                 const current = it.id === item.id;
                 return (
                   <Slide
@@ -446,7 +516,10 @@ function Viewer({
                     opening={it.id === openedId}
                     closing={current && !present}
                     hidden={!current && !showNeighbours}
+                    reduced={reduced}
                     onTap={toggleInfo}
+                    onOpened={onOpened}
+                    onClosed={onClosed}
                   />
                 );
               })}
@@ -459,14 +532,16 @@ function Viewer({
               key="info"
               aria-label={t.viewer.details}
               className="mx-4 shrink-0 md:mx-0 md:w-80"
-              initial={{ opacity: 0, y: 60, scale: 0.94 }}
+              initial={{ opacity: 0, transform: 'translateY(40px)' }}
               animate={
-                present ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 60, scale: 0.94 }
+                present
+                  ? { opacity: 1, transform: 'translateY(0px)' }
+                  : { opacity: 0, transform: 'translateY(40px)' }
               }
-              exit={{ opacity: 0, y: 60, scale: 0.94 }}
+              exit={{ opacity: 0, transform: 'translateY(40px)' }}
               transition={SPRING}
             >
-              <ExifCard item={item} />
+              <ExifCard item={settled} />
             </motion.aside>
           )}
         </AnimatePresence>
