@@ -36,12 +36,16 @@ export type Cache = {
 export const tagLabel = (t: Tag, lang: Lang) =>
   translateTag((t.name || t.value || 'tag').toString(), lang);
 
-/** Full-size preview. The version changes with the picture, which lets browsers keep it for good. */
+/** Changes with the picture, which lets browsers keep a photo for good. */
+const version = (it: Item) => (it.thumbHash ?? '0').replace(/[^\w]/g, '').slice(0, 24);
+
+/** Large preview, 1440 px on its longest side. */
 export function photoSrc(it: Item): string {
-  const file = it.previewPath?.split('/').pop() ?? '';
-  const version = (it.thumbHash ?? '0').replace(/[^\w]/g, '').slice(0, 24);
-  return `/img/${file}?v=${version}`;
+  return `/img/${it.previewPath?.split('/').pop() ?? ''}?v=${version(it)}`;
 }
+
+/** The photo in its original resolution: often 10 MB or more. */
+export const fullSrc = (it: Item) => `/api/photos/${it.id}.jpg?v=${version(it)}`;
 
 /** Row height the gallery aims for. thumbProps() has the same rule in CSS: keep them in step. */
 export const rowTarget = (width: number) =>

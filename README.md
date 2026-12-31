@@ -141,6 +141,7 @@ The server prints one access line per request:
 
 ## 🛟 Troubleshooting
 
+- Photos stay slightly soft when opened: their full resolution couldn't be fetched. It needs the `asset.download` permission, and for RAW files Immich's full-size image generation. The server logs why it failed.
 - Photos missing from the gallery: the server logs why each one failed. If Immich lost their previews, the originals are used, which needs the `asset.download` permission.
 - Images refetching: run `/api/refresh` to prefetch; check DATA_DIR/img/preview.
 - No data in UI: confirm `GET /api/cache` returns JSON and Next rewrites point to NEXT_PUBLIC_API_BASE.

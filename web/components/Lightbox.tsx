@@ -23,7 +23,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { aspectRatio, photoAlt, photoSrc, thumbProps, type Item } from '@/lib/photos';
+import { aspectRatio, fullSrc, photoAlt, photoSrc, thumbProps, type Item } from '@/lib/photos';
 import { thumbhashToDataURL } from '@/lib/thumbhash';
 
 import ExifCard from './ExifCard';
@@ -37,6 +37,7 @@ const CLOSE = { duration: 200, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'fo
 const GLIDE = { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const SLIDE_GAP = 24; // px between photos in the carousel
 const AHEAD = 2; // photos kept ready on each side
+const LINGER = 300; // ms on a photo before its full resolution loads, so leafing through stays light
 const FLICK = 200; // px/s that turns the page however short the swipe
 const DISMISS = 110; // px pulled down that closes the viewer
 
@@ -48,12 +49,40 @@ type Size = { width: number; height: number };
 /** How far a running glide still has the carousel from its place. */
 const glideOffset = (el: HTMLElement) => parseFloat(getComputedStyle(el).translate) || 0;
 
+/** The photo in full resolution, over its preview. It appears once it is ready to be drawn. */
+function FullPhoto({ item, ratio }: { item: Item; ratio: number }) {
+  const [ready, setReady] = useState(false);
+
+  const onLoad = async (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const el = e.currentTarget;
+    // Not the same framing as the preview: keep that one rather than distort the photo.
+    if (Math.abs(el.naturalWidth / el.naturalHeight / ratio - 1) > 0.02) return;
+    await el.decode().catch(() => {}); // away from the page's own work, so nothing stutters
+    setReady(true);
+  };
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={fullSrc(item)}
+      alt=""
+      decoding="async"
+      draggable={false}
+      onLoad={onLoad}
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+        ready ? 'opacity-100' : 'opacity-0'
+      }`}
+    />
+  );
+}
+
 /** One photo of the carousel, fitted and centred in its slot. */
 const Slide = memo(function Slide({
   item,
   stage,
   size,
   left,
+  viewed,
   opening,
   closing,
   hidden,
@@ -66,6 +95,7 @@ const Slide = memo(function Slide({
   stage: React.RefObject<HTMLDivElement | null>;
   size: Size;
   left: number;
+  viewed: boolean;
   opening: boolean;
   closing: boolean;
   hidden: boolean;
@@ -98,6 +128,13 @@ const Slide = memo(function Slide({
   useLayoutEffect(() => {
     if (img.current?.complete) onLoad();
   }, [onLoad]);
+
+  // Only the photo being looked at is in full resolution: they are heavy to download and to hold.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setFull(viewed), LINGER); // leaving, it is out of sight by then
+    return () => clearTimeout(timer);
+  }, [viewed]);
 
   // Fit the photo ourselves, so its place is known before the file has loaded.
   const ratio = real ?? guess;
@@ -174,6 +211,7 @@ const Slide = memo(function Slide({
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
+        {full && loaded && <FullPhoto item={item} ratio={ratio} />}
       </div>
     </div>
   );
@@ -513,6 +551,7 @@ function Viewer({
                     stage={stage}
                     size={size}
                     left={items.indexOf(it) * step}
+                    viewed={current && showNeighbours}
                     opening={it.id === openedId}
                     closing={current && !present}
                     hidden={!current && !showNeighbours}
