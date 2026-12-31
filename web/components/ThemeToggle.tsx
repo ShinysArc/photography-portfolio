@@ -4,7 +4,10 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
+import { useI18n } from './I18n';
+
 export function ThemeToggle() {
+  const { t } = useI18n();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -23,7 +26,7 @@ export function ThemeToggle() {
 
   return (
     <button
-      aria-label="Toggle theme"
+      aria-label={t.nav.theme}
       onClick={handleClick}
       className="inline-flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-full bg-card/75 text-text shadow-lg shadow-black/5 backdrop-blur-xl transition duration-300 hover:text-accent active:scale-90"
     >
