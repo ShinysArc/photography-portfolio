@@ -84,7 +84,11 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col">
         <LangProvider lang={lang}>
           <Providers>
-            <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+            <div
+              id="glow"
+              aria-hidden
+              className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+            >
               <div className="glow glow-a" />
               <div className="glow glow-b" />
             </div>

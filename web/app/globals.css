@@ -77,6 +77,11 @@
     animation-delay: calc(var(--i, 0) * 40ms);
   }
 
+  /* A photo's entrance in the gallery. */
+  .tile-in {
+    animation: tile-in 0.25s ease-out backwards;
+  }
+
   .glow {
     @apply absolute h-[90vmax] w-[90vmax] rounded-full;
     opacity: var(--glow-opacity);
@@ -93,6 +98,13 @@
     right: -35vmax;
     bottom: -45vmax;
     background-color: hsl(var(--glow-b) var(--glow-lightness));
+  }
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 
@@ -115,7 +127,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .tile-in {
     animation: none;
   }
   .theme-transition *,

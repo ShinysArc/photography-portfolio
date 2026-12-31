@@ -10,6 +10,13 @@ import { TagFilter, type TagOption } from '@/components/TagFilter';
 import { localePath } from '@/lib/i18n';
 import { tagLabel, type Cache, type Item } from '@/lib/photos';
 
+/**
+ * Changes the address without going through Next.js, which would redraw the page for it in the middle
+ * of an animation. Keeping its state in the entry is what makes Back work.
+ */
+const setUrl = (how: 'pushState' | 'replaceState', url: string) =>
+  History.prototype[how].call(window.history, window.history.state, '', url);
+
 const photoInUrl = () => new URLSearchParams(window.location.search).get('photo');
 
 export default function Gallery({ album }: { album: Cache | null }) {
@@ -48,7 +55,7 @@ export default function Gallery({ album }: { album: Cache | null }) {
 
   const open = useCallback(
     (it: Item) => {
-      window.history.pushState(null, '', `${home}?photo=${encodeURIComponent(it.id)}`);
+      setUrl('pushState', `${home}?photo=${encodeURIComponent(it.id)}`);
       pushed.current = true;
       setSelectedId(it.id);
     },
@@ -57,7 +64,7 @@ export default function Gallery({ album }: { album: Cache | null }) {
 
   const navigate = useCallback(
     (it: Item) => {
-      window.history.replaceState(null, '', `${home}?photo=${encodeURIComponent(it.id)}`);
+      setUrl('replaceState', `${home}?photo=${encodeURIComponent(it.id)}`);
       setSelectedId(it.id);
     },
     [home],
@@ -68,9 +75,9 @@ export default function Gallery({ album }: { album: Cache | null }) {
       pushed.current = false;
       window.history.back();
     } else {
-      window.history.replaceState(null, '', home);
-      setSelectedId(null);
+      setUrl('replaceState', home);
     }
+    setSelectedId(null);
   }, [home]);
 
   const photos = useMemo(() => (album?.items || []).filter((it) => !!it.previewPath), [album]);
@@ -122,7 +129,7 @@ export default function Gallery({ album }: { album: Cache | null }) {
               onChange={setActiveTags}
             />
           </div>
-          <PhotoGrid items={filtered} onOpen={open} />
+          <PhotoGrid items={photos} shown={filtered} onOpen={open} />
         </>
       )}
 

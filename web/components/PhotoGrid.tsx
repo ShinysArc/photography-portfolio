@@ -1,7 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   aspectRatio,
@@ -47,15 +46,26 @@ function useWarmUp(total: number): number {
   return count;
 }
 
-function Tile({
-  cell: { item, x, y, width, height },
+/** Memoised: with a long album, redrawing every tile takes long enough to be felt. */
+const Tile = memo(function Tile({
+  item,
+  x,
+  y,
+  width,
+  height,
+  hidden,
   delay,
   eager,
   onOpen,
   onRatio,
 }: {
-  cell: Placed<Item>;
-  delay: number;
+  item: Item;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hidden: boolean; // left out by the filters
+  delay: number | null; // ms before its entrance, null for none
   eager: boolean;
   onOpen: (item: Item) => void;
   onRatio: (id: string, ratio: number) => void;
@@ -86,27 +96,30 @@ function Tile({
   return (
     // The wrapper glides to its new place when the layout changes, e.g. after filtering.
     <div
-      className="absolute left-0 top-0 transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:z-10 motion-reduce:transition-none"
+      className={`absolute left-0 top-0 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:z-10 motion-reduce:transition-none ${
+        hidden
+          ? 'invisible transition-[visibility] delay-150'
+          : 'transition-[transform,width,height] duration-300'
+      }`}
       style={{ width, height, transform: `translate(${x}px, ${y}px)` }}
     >
-      <motion.button
+      <button
         id={`photo-${item.id}`}
         onClick={() => onOpen(item)}
         onPointerEnter={() => {
           // Likely about to be opened: start on the full-size version.
           new window.Image().src = photoSrc(item);
         }}
-        className="group block scroll-my-24 h-full w-full cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-shadow duration-200 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)]"
+        className={`group block h-full w-full scroll-my-24 cursor-zoom-in overflow-hidden rounded-md bg-surface2 bg-cover transition-[opacity,transform,box-shadow] duration-150 hover:shadow-[0_18px_50px_-8px_hsl(var(--tint)_45%/0.75)] active:scale-[0.98] ${
+          hidden ? 'scale-90 opacity-0' : ''
+        } ${delay === null ? '' : 'tile-in'}`}
         style={
           {
             '--tint': tint,
             backgroundImage: blur ? `url(${blur})` : undefined,
+            animationDelay: delay ? `${delay}ms` : undefined,
           } as React.CSSProperties
         }
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1, transition: { duration: 0.28, delay } }}
-        exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.15 } }}
-        whileTap={{ scale: 0.97 }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -122,15 +135,16 @@ function Tile({
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
-      </motion.button>
+      </button>
     </div>
   );
-}
+});
 
 /** Colour the page glow after the photos in the middle of the screen. */
 function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
   useEffect(() => {
-    const root = document.documentElement.style;
+    const glow = document.getElementById('glow')?.style;
+    if (!glow) return;
     let frame = 0;
 
     const update = () => {
@@ -139,8 +153,8 @@ function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
       const middle = window.innerHeight / 2 - box.current.getBoundingClientRect().top;
       const row = cells.filter((c) => c.y <= middle && c.y + c.height + GAP > middle);
       const shown = row.length ? row : [cells[middle < 0 ? 0 : cells.length - 1]];
-      root.setProperty('--glow-a', photoTint(shown[0].item));
-      root.setProperty('--glow-b', photoTint(shown[shown.length - 1].item));
+      glow.setProperty('--glow-a', photoTint(shown[0].item));
+      glow.setProperty('--glow-b', photoTint(shown[shown.length - 1].item));
     };
     const schedule = () => {
       frame ||= requestAnimationFrame(update);
@@ -151,17 +165,20 @@ function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
     return () => {
       window.removeEventListener('scroll', schedule);
       cancelAnimationFrame(frame);
-      root.removeProperty('--glow-a');
-      root.removeProperty('--glow-b');
+      glow.removeProperty('--glow-a');
+      glow.removeProperty('--glow-b');
     };
   }, [box, cells]);
 }
 
-export default function PhotoGrid({
+/** `items` is the whole album and `shown` what the filters let through, in the same order. */
+function PhotoGrid({
   items,
+  shown,
   onOpen,
 }: {
   items: Item[];
+  shown: Item[];
   onOpen: (item: Item) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -198,25 +215,41 @@ export default function PhotoGrid({
   const { cells, height } = useMemo(() => {
     if (!width) return { cells: [], height: 0 };
     const ratio = (it: Item) => measured[it.id] ?? ratios.get(it.id) ?? 1.5;
-    return justify(items, ratio, width, rowTarget(width), GAP);
-  }, [items, width, measured, ratios]);
+    return justify(shown, ratio, width, rowTarget(width), GAP);
+  }, [shown, width, measured, ratios]);
 
   useGlow(box, cells);
 
+  // Filtered-out photos stay in the page, hidden where they last were: adding and removing dozens of
+  // them at once would freeze the animation it is meant to play.
+  const places = useRef(new Map<string, Placed<Item>>());
+  const visible = useMemo(() => new Set(cells.map((c) => c.item.id)), [cells]);
+  cells.forEach((c) => places.current.set(c.item.id, c));
+
   return (
     <div ref={box} className="relative" style={{ height }}>
-      <AnimatePresence initial={!returning}>
-        {cells.map((cell, i) => (
-          <Tile
-            key={cell.item.id}
-            cell={cell}
-            delay={Math.min(i, 8) * 0.02}
-            eager={i < warm}
-            onOpen={onOpen}
-            onRatio={onRatio}
-          />
-        ))}
-      </AnimatePresence>
+      {items.map((item, i) => {
+        const place = places.current.get(item.id);
+        return (
+          place && (
+            <Tile
+              key={item.id}
+              item={item}
+              x={place.x}
+              y={place.y}
+              width={place.width}
+              height={place.height}
+              hidden={!visible.has(item.id)}
+              delay={returning ? null : Math.min(i, 10) * 20}
+              eager={i < warm}
+              onOpen={onOpen}
+              onRatio={onRatio}
+            />
+          )
+        );
+      })}
     </div>
   );
 }
+
+export default memo(PhotoGrid);
