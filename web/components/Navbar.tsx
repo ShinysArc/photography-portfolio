@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { barePath, localePath } from '@/lib/i18n';
 
 import { useI18n } from './I18n';
+import { LangSwitch } from './LangSwitch';
 import { ThemeToggle } from './ThemeToggle';
 
 const LINKS = [
@@ -58,7 +59,10 @@ export default function Navbar() {
           );
         })}
       </nav>
-      <ThemeToggle />
+      <div className="flex gap-2">
+        <LangSwitch />
+        <ThemeToggle />
+      </div>
     </header>
   );
 }
