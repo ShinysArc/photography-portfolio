@@ -15,12 +15,12 @@ import (
 )
 
 type contactPayload struct {
-	Name      string  `json:"name"`
-	Email     string  `json:"email"`
-	Subject   string  `json:"subject"`
-	Message   string  `json:"message"`
-	HP        *string `json:"hp"`
-	StartedAt *int64  `json:"startedAt"`
+	Name    string  `json:"name"`
+	Email   string  `json:"email"`
+	Subject string  `json:"subject"`
+	Message string  `json:"message"`
+	HP      *string `json:"hp"`
+	Elapsed *int64  `json:"elapsed"` // ms spent on the form, by the visitor's own clock
 }
 
 func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
@@ -96,15 +96,15 @@ func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 				http.Error(w, "write error", http.StatusInternalServerError)
 				return
 			}
-				return
+			return
 		}
-		if p.StartedAt != nil && time.Since(time.UnixMilli(*p.StartedAt)) < 3*time.Second {
+		if p.Elapsed != nil && *p.Elapsed < 3000 {
 			w.Header().Set("Content-Type", "application/json")
 			if _, err := w.Write([]byte(`{"ok":true}`)); err != nil {
 				http.Error(w, "write error", http.StatusInternalServerError)
 				return
 			}
-				return
+			return
 		}
 
 		subj := "[Portfolio] " + p.Name

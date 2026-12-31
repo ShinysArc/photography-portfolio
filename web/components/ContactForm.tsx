@@ -36,7 +36,7 @@ export default function ContactForm() {
           subject,
           message,
           hp,
-          startedAt,
+          elapsed: startedAt === null ? null : Date.now() - startedAt,
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

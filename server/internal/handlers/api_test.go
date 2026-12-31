@@ -3,10 +3,8 @@ package handlers
 import (
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/ShinysArc/photography-portfolio/server/internal/config"
 	"github.com/ShinysArc/photography-portfolio/server/internal/mail"
@@ -22,9 +20,9 @@ func TestContactSpamIsNotSent(t *testing.T) {
 		body string
 		want int
 	}{
-		"normal":          {`{` + fields + `,"hp":"","startedAt":` + ms(-time.Minute) + `}`, 500},
-		"hidden field":    {`{` + fields + `,"hp":"x","startedAt":` + ms(-time.Minute) + `}`, 200},
-		"filled too fast": {`{` + fields + `,"hp":"","startedAt":` + ms(-time.Second) + `}`, 200},
+		"normal":          {`{` + fields + `,"hp":"","elapsed":60000}`, 500},
+		"hidden field":    {`{` + fields + `,"hp":"x","elapsed":60000}`, 200},
+		"filled too fast": {`{` + fields + `,"hp":"","elapsed":1000}`, 200},
 	} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/contact", strings.NewReader(tc.body)))
@@ -32,8 +30,4 @@ func TestContactSpamIsNotSent(t *testing.T) {
 			t.Errorf("%s: got %d, want %d", name, w.Code, tc.want)
 		}
 	}
-}
-
-func ms(ago time.Duration) string {
-	return strconv.FormatInt(time.Now().Add(ago).UnixMilli(), 10)
 }
