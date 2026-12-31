@@ -2,49 +2,47 @@
 
 import clsx from 'clsx';
 
+export type TagOption = { id: string; label: string; count: number };
+
 export function TagFilter({
   tags,
+  total,
   active,
   onChange,
 }: {
-  tags: { id: string; label: string }[];
+  tags: TagOption[];
+  total: number;
   active: string[];
   onChange: (ids: string[]) => void;
 }) {
-  const toggle = (id: string) => {
-    const has = active.includes(id);
-    onChange(has ? active.filter((x) => x !== id) : [...active, id]);
-  };
+  const toggle = (id: string) =>
+    onChange(active.includes(id) ? active.filter((x) => x !== id) : [...active, id]);
 
-  const clear = () => onChange([]);
+  const chip = (label: string, count: number, pressed: boolean, onClick: () => void) => (
+    <button
+      key={label}
+      onClick={onClick}
+      aria-pressed={pressed}
+      className={clsx(
+        'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.95rem] transition duration-300 active:scale-95',
+        pressed
+          ? 'bg-accent text-accentFg shadow-lg shadow-accent/25'
+          : 'bg-card/60 text-text hover:bg-card',
+      )}
+    >
+      {label}
+      <span className="tabular-nums opacity-75">{count}</span>
+    </button>
+  );
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        onClick={clear}
-        className={clsx(
-          'px-2 py-1 rounded-full text-xs border',
-          active.length === 0
-            ? 'bg-accent/90 text-white dark:decoration-accent/60 dark:text-black border-black/0 dark:border-white/0'
-            : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700',
-        )}
-      >
-        All
-      </button>
-      {tags.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => toggle(t.id)}
-          className={clsx(
-            'px-2 py-1 rounded-full text-xs border',
-            active.includes(t.id)
-              ? 'bg-accent/90 text-white dark:decoration-accent/60 dark:text-black border-black/0 dark:border-white/0'
-              : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700',
-          )}
-        >
-          {t.label}
-        </button>
-      ))}
+    <div
+      role="group"
+      aria-label="Filter by tag"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      {chip('All', total, active.length === 0, () => onChange([]))}
+      {tags.map((t) => chip(t.label, t.count, active.includes(t.id), () => toggle(t.id)))}
     </div>
   );
 }
