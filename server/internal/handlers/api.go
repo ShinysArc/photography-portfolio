@@ -96,6 +96,7 @@ func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 				http.Error(w, "write error", http.StatusInternalServerError)
 				return
 			}
+				return
 		}
 		if p.StartedAt != nil && time.Since(time.UnixMilli(*p.StartedAt)) < 3*time.Second {
 			w.Header().Set("Content-Type", "application/json")
@@ -103,6 +104,7 @@ func RegisterAll(mux *http.ServeMux, cfg config.Config, mailer *mail.Mailer) {
 				http.Error(w, "write error", http.StatusInternalServerError)
 				return
 			}
+				return
 		}
 
 		subj := "[Portfolio] " + p.Name
