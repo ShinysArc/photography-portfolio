@@ -34,6 +34,7 @@ const SPRING = { type: 'spring', stiffness: 480, damping: 40 } as const;
 // stay smooth while it is busy, for instance decoding the next photo.
 const OPEN = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const CLOSE = { duration: 200, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'forwards' } as const;
+const BACKDROP = 200; // ms, fading over the page and away
 const GLIDE = { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const SLIDE_GAP = 24; // px between photos in the carousel
 const AHEAD = 2; // photos kept ready on each side
@@ -317,25 +318,32 @@ function Viewer({
   // Everything the opening doesn't need waits until it is under way, so that it starts at once:
   // touching the page's own styles, focus, and the neighbouring photos.
   useEffect(() => {
+    if (!present) return;
     const root = document.documentElement;
     const { overflow, backgroundColor } = root.style;
     let later: ReturnType<typeof setTimeout>;
+    let covered: ReturnType<typeof setTimeout>;
     const frame = requestAnimationFrame(() => {
       later = setTimeout(() => {
         root.style.overflow = 'hidden';
-        // globals.css reserves a scrollbar gutter, which shows the root background: match the viewer.
-        root.style.backgroundColor = '#071318';
         dialog.current?.focus();
         startTransition(() => setStarted(true));
       });
+      // globals.css reserves a scrollbar gutter, which shows the root background: match the viewer.
+      // Only while the viewer covers the page, or the page would jump to it instead of fading. Phones
+      // have no gutter, and there pulling the photo down shows the page behind it.
+      covered = setTimeout(() => {
+        if (window.innerWidth > root.clientWidth) root.style.backgroundColor = '#071318';
+      }, BACKDROP + 50);
     });
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(later);
+      clearTimeout(covered);
       root.style.overflow = overflow;
       root.style.backgroundColor = backgroundColor;
     };
-  }, []);
+  }, [present]);
 
   useEffect(() => {
     if (!present) animate(pullY, 0, { duration: CLOSE.duration / 1000 });
@@ -464,7 +472,7 @@ function Viewer({
           className="absolute inset-0 overflow-hidden bg-[#071318]"
           initial={{ opacity: 0 }}
           animate={{ opacity: present ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: BACKDROP / 1000 }}
         >
           <AnimatePresence>
             {blur && (
