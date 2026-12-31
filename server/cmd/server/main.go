@@ -45,7 +45,7 @@ func main() {
 	}()
 
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
+		Addr:              cfg.Host + ":" + cfg.Port,
 		Handler:           handler,
 		ReadTimeout:       10 * time.Second,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -53,7 +53,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Printf("Go API listening on :%s (CORS allow: %s)", cfg.Port, cfg.AllowOrigin)
+	log.Printf("Go API listening on %s (CORS allow: %s)", srv.Addr, cfg.AllowOrigin)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
