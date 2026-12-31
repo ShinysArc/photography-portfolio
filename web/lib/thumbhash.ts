@@ -19,8 +19,16 @@ export function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-// Convert base64 ThumbHash → PNG data URL
+const urls = new Map<string, string | null>();
+
+/** Base64 ThumbHash → PNG data URL. Kept, since each one is needed again and again. */
 export function thumbhashToDataURL(b64: string): string | null {
+  let url = urls.get(b64);
+  if (url === undefined) urls.set(b64, (url = toDataURL(b64)));
+  return url;
+}
+
+function toDataURL(b64: string): string | null {
   try {
     if (!b64) return null;
     const bytes = base64ToBytes(b64);
