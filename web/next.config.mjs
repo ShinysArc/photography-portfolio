@@ -10,6 +10,12 @@ const nextConfig = {
   allowedDevOrigins: ['photo.stephanegelibert.com'],
   async rewrites() {
     return [
+      // English pages have no prefix. Everything that isn't a page is left alone, as in middleware.ts.
+      { source: '/', destination: '/en' },
+      {
+        source: '/:path((?!api/|_next/|img/|photos/|(?:en|fr)(?:/|$)|.*\\.).*)',
+        destination: '/en/:path',
+      },
       { source: '/api/:path*', destination: `${process.env.NEXT_PUBLIC_API_BASE}/api/:path*` },
     ];
   },

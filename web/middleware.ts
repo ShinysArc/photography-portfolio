@@ -19,24 +19,28 @@ function preferred(req: NextRequest): Lang {
   return ranked[0]?.lang === 'fr' ? 'fr' : 'en';
 }
 
+/**
+ * Next only knows the address it listens on, which behind a reverse proxy isn't the site's, so the
+ * redirect is built from what the browser asked for.
+ */
+function redirect(req: NextRequest, pathname: string) {
+  const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+  const host = req.headers.get('host') ?? req.nextUrl.host;
+  const url = new URL(`${proto === 'https' ? 'https' : 'http'}://${host}`);
+  url.pathname = pathname;
+  url.search = req.nextUrl.search;
+  return NextResponse.redirect(url);
+}
+
 export function middleware(req: NextRequest) {
-  const url = req.nextUrl.clone();
-  const { pathname } = url;
+  const { pathname } = req.nextUrl;
   const path = barePath(pathname);
 
   if (pathname === localePath('fr', path)) return NextResponse.next();
-
-  // English pages have no prefix: /en/about is only their internal address.
-  if (pathname !== path) {
-    url.pathname = path;
-    return NextResponse.redirect(url);
-  }
-  if (preferred(req) === 'fr') {
-    url.pathname = localePath('fr', path);
-    return NextResponse.redirect(url);
-  }
-  url.pathname = path === '/' ? '/en' : `/en${path}`;
-  return NextResponse.rewrite(url);
+  // English pages have no prefix: /en/about is only their internal address (see next.config.mjs).
+  if (pathname !== path) return redirect(req, path);
+  if (preferred(req) === 'fr') return redirect(req, localePath('fr', path));
+  return NextResponse.next();
 }
 
 // Pages only: not the API, the photos, or any other file.
