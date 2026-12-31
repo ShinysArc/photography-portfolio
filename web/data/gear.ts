@@ -6,7 +6,7 @@ export type GearPhoto =
 
 export type GearItem = {
   name: string;
-  photo: GearPhoto;
+  photo?: GearPhoto; // without one, the text takes the whole card
   about?: Localized;
   gallery?: GearPhoto[];
   note?: Localized;
@@ -46,6 +46,27 @@ export const gear: GearGroup[] = [
           fr: 'J’utilise le Tamron 35mm f/1.4 pour son piqué, sa grande ouverture et son bokeh doux et crémeux qui fait ressortir les sujets.',
         },
         note: { en: 'Main prime lens', fr: 'Ma focale fixe principale' },
+      },
+      {
+        name: 'Tamron 24-70mm f/2.8 G2',
+        about: {
+          en: 'This is the lens I take when I don’t know what I’ll come across. When I travel, I can shoot a street I’ve never walked down, then turn around and take a portrait of a friend, without stopping to change lenses. I love it at events too, because I can go from the whole room to a single face before the moment is gone.',
+          fr: 'C’est l’objectif que je prends quand je ne sais pas sur quoi je vais tomber. En voyage, je peux photographier une rue que je découvre, puis me retourner et faire le portrait d’un ami, sans m’arrêter pour changer d’objectif. Je l’adore aussi en soirée, parce que je passe de toute la salle à un seul visage avant que l’instant ne disparaisse.',
+        },
+        note: { en: 'Versatile zoom', fr: 'Mon zoom polyvalent' },
+      },
+    ],
+  },
+  {
+    group: { en: 'Lighting', fr: 'Éclairage' },
+    items: [
+      {
+        name: 'Godox iT30 Pro',
+        about: {
+          en: 'I’ve spent countless nights shooting parties, and a big flash is the first thing I’d leave at home. This one lives in my pocket, so it’s always there when the lights go down. I love how direct flash freezes people mid-laugh, and it’s small enough that my friends forget about it and stay themselves.',
+          fr: 'J’ai passé d’innombrables nuits à photographier des soirées, et un gros flash est la première chose que je laisserais à la maison. Celui-ci reste dans ma poche, alors il est toujours là quand les lumières baissent. J’adore la façon dont le flash direct fige les gens en plein éclat de rire, et il est si petit que mes amis l’oublient et restent naturels.',
+        },
+        note: { en: 'Pocket flash', fr: 'Mon flash de poche' },
       },
     ],
   },

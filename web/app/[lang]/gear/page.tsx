@@ -33,9 +33,12 @@ export default async function GearPage({ params }: Props) {
             <h2 className="mb-4 text-lg font-medium text-muted">{g.group[lang]}</h2>
             <div className="space-y-6">
               {g.items.map((item) => (
-                <article key={item.name} className="panel group grid gap-1 p-3 md:grid-cols-2">
-                  <div className="space-y-2">
-                    {[item.photo, ...(item.gallery || [])].map((p) => (
+                <article
+                  key={item.name}
+                  className={`panel group grid gap-1 p-3 ${item.photo ? 'md:grid-cols-2' : ''}`}
+                >
+                  <div className="space-y-2 empty:hidden">
+                    {[...(item.photo ? [item.photo] : []), ...(item.gallery ?? [])].map((p) => (
                       <div
                         key={srcOf(p)}
                         className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-white"
