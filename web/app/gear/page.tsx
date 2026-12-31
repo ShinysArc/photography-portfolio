@@ -1,33 +1,54 @@
-'use client';
+import Image from 'next/image';
 
-import { useState } from 'react';
+import { gear, type GearPhoto } from '@/data/gear';
 
-import GearCard from '@/components/GearCard';
-import GearModal from '@/components/GearModal';
-import { gear, type GearItem } from '@/data/gear';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Gear' };
+
+const srcOf = (p: GearPhoto) => (p.kind === 'immich' ? `/api/img/${p.assetId}?q=preview` : p.src);
 
 export default function GearPage() {
-  const [selected, setSelected] = useState<GearItem | null>(null);
-
   return (
-    <section className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold">Gear</h1>
-        <p className="opacity-80">My current gear, click any item to read how and why I use it.</p>
-      </header>
+    <section className="page">
+      <h1 className="rise page-title mb-8">Gear</h1>
 
-      {gear.map((g) => (
-        <div key={g.group} className="space-y-4">
-          <h2 className="text-lg font-semibold">{g.group}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {g.items.map((item) => (
-              <GearCard key={item.name} item={item} onClick={() => setSelected(item)} />
-            ))}
-          </div>
-        </div>
-      ))}
-
-      <GearModal item={selected} open={!!selected} onClose={() => setSelected(null)} />
+      <div className="space-y-10">
+        {gear.map((g, i) => (
+          <section key={g.group} className="rise" style={{ '--i': i + 1 } as React.CSSProperties}>
+            <h2 className="mb-4 text-lg font-medium text-muted">{g.group}</h2>
+            <div className="space-y-6">
+              {g.items.map((item) => (
+                <article key={item.name} className="panel group grid gap-1 p-3 md:grid-cols-2">
+                  <div className="space-y-2">
+                    {[item.photo, ...(item.gallery || [])].map((p) => (
+                      <div
+                        key={srcOf(p)}
+                        className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-white"
+                      >
+                        <Image
+                          src={srcOf(p)}
+                          alt={item.name}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 480px"
+                          className="object-contain transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="max-w-prose self-center p-4 sm:p-8">
+                    <h3 className="text-2xl font-semibold tracking-tight">{item.name}</h3>
+                    {item.note && <p className="mt-1 text-muted">{item.note}</p>}
+                    {item.about && (
+                      <p className="mt-4 whitespace-pre-wrap leading-relaxed">{item.about}</p>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </section>
   );
 }
