@@ -89,8 +89,10 @@ export default function RootLayout({
               aria-hidden
               className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
             >
-              <div className="glow glow-a" />
-              <div className="glow glow-b" />
+              <div className="absolute inset-0">
+                <div className="glow glow-a" />
+                <div className="glow glow-b" />
+              </div>
             </div>
             <Navbar />
             <main className="flex-1">{children}</main>

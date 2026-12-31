@@ -13,7 +13,7 @@
   --color-accent: 348 68% 41%;
   --color-accent-foreground: 0 0% 100%;
 
-  /* Page glow, as "hue saturation". The gallery replaces both with the colours of the photos in view. */
+  /* Page glow, as "hue saturation". The gallery uses the colours of the photos in view. */
   --glow-a: 184 60%;
   --glow-b: 12 85%;
   --glow-lightness: 72%;
@@ -82,21 +82,25 @@
     animation: tile-in 0.25s ease-out backwards;
   }
 
+  /* Drawn at a third of its size and scaled up: it is only a blur. lib/glow.ts changes its colours. */
   .glow {
-    @apply absolute h-[90vmax] w-[90vmax] rounded-full;
+    @apply absolute h-[30vmax] w-[30vmax] rounded-full;
+    transform: scale(3);
+    will-change: transform;
     opacity: var(--glow-opacity);
-    transition: background-color 0.6s ease;
     mask-image: radial-gradient(closest-side, black, transparent);
     -webkit-mask-image: radial-gradient(closest-side, black, transparent);
   }
   .glow-a {
     top: -45vmax;
     left: -30vmax;
+    transform-origin: top left;
     background-color: hsl(var(--glow-a) var(--glow-lightness));
   }
   .glow-b {
     right: -35vmax;
     bottom: -45vmax;
+    transform-origin: bottom right;
     background-color: hsl(var(--glow-b) var(--glow-lightness));
   }
 }
