@@ -77,3 +77,7 @@ web/public/photos
 # If you ever export images or compose env, ignore here
 # docker-compose.override.yml
 # docker/.env
+
+# Nix
+/result
+/result-*
