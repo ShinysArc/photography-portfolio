@@ -5,12 +5,15 @@ import { alternates, dictionaries, type Lang } from '@/lib/i18n';
 
 import type { Metadata } from 'next';
 
-type Props = { params: { lang: Lang } };
+type Props = { params: Promise<{ lang: Lang }> };
 
-export const generateMetadata = ({ params: { lang } }: Props): Metadata => ({
-  title: dictionaries[lang].nav.about,
-  alternates: alternates(lang, '/about'),
-});
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = await params;
+  return {
+    title: dictionaries[lang].nav.about,
+    alternates: alternates(lang, '/about'),
+  };
+}
 
 const English = () => (
   <>
@@ -83,7 +86,8 @@ const French = () => (
   </>
 );
 
-export default function AboutPage({ params: { lang } }: Props) {
+export default async function AboutPage({ params }: Props) {
+  const { lang } = await params;
   return (
     <section className="page grid items-start gap-6 md:grid-cols-[2fr_3fr] md:gap-8">
       <Image

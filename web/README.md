@@ -5,7 +5,7 @@ Frontend of my photography portfolio.
 ## Requirements
 
 - Node 18+ (20+ recommended)
-- Next.js 14
+- Next.js 16
 - TailwindCSS
 
 ## Setup

@@ -10,9 +10,16 @@ import type { Metadata } from 'next';
 // The album changes while the server runs, so read it on each visit rather than at build time.
 export const dynamic = 'force-dynamic';
 
-export const generateMetadata = ({ params }: { params: { lang: Lang } }): Metadata => ({
-  alternates: alternates(params.lang, '/'),
-});
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: Lang }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  return {
+    alternates: alternates(lang, '/'),
+  };
+}
 
 const FIRST_SCREEN = 6; // photos the browser starts fetching before any script has run
 

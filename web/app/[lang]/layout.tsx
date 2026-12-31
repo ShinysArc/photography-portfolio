@@ -26,9 +26,12 @@ export const viewport: Viewport = {
   ],
 };
 
+type Props = { params: Promise<{ lang: string }> };
+
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
-export function generateMetadata({ params: { lang } }: { params: { lang: Lang } }): Metadata {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = (await params) as { lang: Lang };
   const { site } = dictionaries[lang];
   return {
     metadataBase: new URL('https://photo.stephanegelibert.com'),
@@ -72,13 +75,11 @@ export function generateMetadata({ params: { lang } }: { params: { lang: Lang } 
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-  params: { lang },
-}: {
-  children: React.ReactNode;
-  params: { lang: Lang };
-}) {
+  params,
+}: Props & { children: React.ReactNode }) {
+  const { lang } = (await params) as { lang: Lang };
   return (
     <html lang={lang} className={sans.variable} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">

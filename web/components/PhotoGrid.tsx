@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { setGlow } from '@/lib/glow';
 import {
   aspectRatio,
   justify,
@@ -11,7 +12,6 @@ import {
   rowTarget,
   thumbProps,
 } from '@/lib/photos';
-import { setGlow } from '@/lib/glow';
 import { thumbhashToDataURL } from '@/lib/thumbhash';
 
 import { useI18n } from './I18n';
@@ -207,7 +207,7 @@ const Tile = memo(function Tile({
 });
 
 /** Colour the page glow after the photos in the middle of the screen. */
-function useGlow(box: React.RefObject<HTMLDivElement>, cells: Placed<Item>[]) {
+function useGlow(box: React.RefObject<HTMLDivElement | null>, cells: Placed<Item>[]) {
   useEffect(() => {
     let frame = 0;
 

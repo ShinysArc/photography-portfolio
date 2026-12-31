@@ -15,8 +15,8 @@ const TYPES: Record<string, string> = {
  * Serves the album's previews. Next only knows the files that were in public/ when it started, so
  * photos added later would be missing there, and it makes browsers check back on every use.
  */
-export async function GET(req: Request, { params }: { params: { file: string } }) {
-  const { file } = params;
+export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
+  const { file } = await params;
   const type = TYPES[path.extname(file).toLowerCase()];
   const notFound = () =>
     new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });

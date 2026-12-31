@@ -25,7 +25,7 @@ buildNpmPackage {
       ../web/tsconfig.json
       ../web/tailwind.config.ts
       ../web/postcss.config.cjs
-      ../web/middleware.ts
+      ../web/proxy.ts
       ../web/app
       ../web/components
       ../web/data
@@ -37,7 +37,7 @@ buildNpmPackage {
   nodejs = nodejs_22;
 
   # Update after changing package-lock.json, same procedure as vendorHash in server.nix.
-  npmDepsHash = "sha256-E/UufOnbBoSKVVNzR9eK5y2E40RNx29ZaPtgWVm6Ruk=";
+  npmDepsHash = "sha256-XFiJhCgpaXKBN6Lx56j0FiD1gLE+hMQB/viSOPS3h4g=";
 
   nativeBuildInputs = [
     autoPatchelfHook

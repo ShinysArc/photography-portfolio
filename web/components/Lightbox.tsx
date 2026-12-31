@@ -63,7 +63,7 @@ const Slide = memo(function Slide({
   onClosed,
 }: {
   item: Item;
-  stage: React.RefObject<HTMLDivElement>;
+  stage: React.RefObject<HTMLDivElement | null>;
   size: Size;
   left: number;
   opening: boolean;

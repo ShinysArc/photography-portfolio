@@ -5,16 +5,20 @@ import { alternates, dictionaries, type Lang } from '@/lib/i18n';
 
 import type { Metadata } from 'next';
 
-type Props = { params: { lang: Lang } };
+type Props = { params: Promise<{ lang: Lang }> };
 
-export const generateMetadata = ({ params: { lang } }: Props): Metadata => ({
-  title: dictionaries[lang].nav.gear,
-  alternates: alternates(lang, '/gear'),
-});
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = await params;
+  return {
+    title: dictionaries[lang].nav.gear,
+    alternates: alternates(lang, '/gear'),
+  };
+}
 
 const srcOf = (p: GearPhoto) => (p.kind === 'immich' ? `/api/img/${p.assetId}?q=preview` : p.src);
 
-export default function GearPage({ params: { lang } }: Props) {
+export default async function GearPage({ params }: Props) {
+  const { lang } = await params;
   return (
     <section className="page">
       <h1 className="rise page-title mb-8">{dictionaries[lang].nav.gear}</h1>
