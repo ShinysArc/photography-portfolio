@@ -5,6 +5,7 @@ export default {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './data/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontFamily: { sans: ['var(--font-sans)', 'system-ui', 'sans-serif'] },
       colors: {
         surface: 'hsl(var(--color-surface))',
         surface2: 'hsl(var(--color-surface-2))',
